@@ -503,14 +503,27 @@ const dayKey = t => { const d=new Date(t); return `${d.getFullYear()}-${String(d
 /* ---------- Practice time: seconds of model playback + recording, per local day ---------- */
 const T = { key(){ return 'ss.time.'+(U.cur||'anon'); }, data(){ return LS.get(this.key(),{days:{},pending:{}}); }, save(d){ LS.set(this.key(),d); },
   secs(day){ const d=this.data(); return d.days[day]||0; },
-  add(n){ const d=this.data(), k=dayKey(Date.now()); d.days[k]=(d.days[k]||0)+n; d.pending[k]=(d.pending[k]||0)+n; this.save(d); },
+  add(n){ const d=this.data(), k=dayKey(Date.now()); d.days[k]=(d.days[k]||0)+n; d.pending[k]=(d.pending[k]||0)+n;
+    if(S.cur){ d.scripts=d.scripts||{}; d.spending=d.spending||{}; const sc=d.scripts[S.cur.id]=d.scripts[S.cur.id]||{}; sc[k]=(sc[k]||0)+n; const sp=d.spending[S.cur.id]=d.spending[S.cur.id]||{}; sp[k]=(sp[k]||0)+n; }
+    this.save(d); },
+  // per script: total seconds, number of days practised, last day
+  script(sid){ const d=this.data(); const m=(d.scripts||{})[sid]||{}; const days=Object.keys(m).filter(k=>m[k]>=20).sort(); return {secs:Object.values(m).reduce((a,b)=>a+b,0), days:days.length, last:days[days.length-1]||null, today:m[dayKey(Date.now())]||0}; },
   goal(){ return LS.get('ss.goalmin',15); } };
 let timeTicking=false;
-setInterval(()=>{ const active = S.playing || (R.mode==='record' && R.t0>0); if(active){ T.add(1); const el=$('todayMin'); if(el) el.textContent=Math.floor(T.secs(dayKey(Date.now()))/60); } }, 1000);
+setInterval(()=>{ const active = S.playing || (R.mode==='record' && R.t0>0); if(active){ T.add(1); const el=$('todayMin'); if(el) el.textContent=Math.floor(T.secs(dayKey(Date.now()))/60); if(T.secs(dayKey(Date.now()))%15===0) renderRecordPill(); } }, 1000);
 async function flushTime(){ if(!U.cur||inClaude) return; const d=T.data(); for(const [day,secs] of Object.entries(d.pending)){ if(secs<=0){ delete d.pending[day]; continue; }
-    try{ const r=await fetch(SB_URL+'/rest/v1/rpc/add_practice_seconds',{method:'POST',headers:SB_H,body:JSON.stringify({p_user:U.cur,p_day:day,p_secs:secs}),keepalive:true}); if(r.ok){ const total=await r.json(); const cur=T.data(); cur.pending[day]=Math.max(0,(cur.pending[day]||0)-secs); if(typeof total==='number') cur.days[day]=Math.max(cur.days[day]||0,total); T.save(cur); } }catch(e){} } }
+    try{ const r=await fetch(SB_URL+'/rest/v1/rpc/add_practice_seconds',{method:'POST',headers:SB_H,body:JSON.stringify({p_user:U.cur,p_day:day,p_secs:secs}),keepalive:true}); if(r.ok){ const total=await r.json(); const cur=T.data(); cur.pending[day]=Math.max(0,(cur.pending[day]||0)-secs); if(typeof total==='number') cur.days[day]=Math.max(cur.days[day]||0,total); T.save(cur); } }catch(e){} }
+  for(const [sid,m] of Object.entries(d.spending||{})){ for(const [day,secs] of Object.entries(m)){ if(secs<=0) continue;
+    try{ const r=await fetch(SB_URL+'/rest/v1/rpc/add_practice_script_seconds',{method:'POST',headers:SB_H,body:JSON.stringify({p_user:U.cur,p_script:sid,p_day:day,p_secs:secs}),keepalive:true}); if(r.ok){ const total=await r.json(); const cur=T.data(); cur.spending[sid][day]=Math.max(0,(cur.spending[sid][day]||0)-secs); if(typeof total==='number'){ cur.scripts=cur.scripts||{}; cur.scripts[sid]=cur.scripts[sid]||{}; cur.scripts[sid][day]=Math.max(cur.scripts[sid][day]||0,total); } T.save(cur); } }catch(e){} } } }
 setInterval(flushTime, 30000); document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushTime(); }); window.addEventListener('pagehide',flushTime);
-async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Date(Date.now()-60*86400000); const rows=await sb(`shadowing_practice_days?select=day,seconds&user_id=eq.${U.cur}&day=gte.${dayKey(since)}`); const d=T.data(); rows.forEach(r=>{ d.days[r.day]=Math.max(d.days[r.day]||0, r.seconds+(d.pending[r.day]||0)); }); T.save(d); }catch(e){} }
+async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Date(Date.now()-60*86400000); const rows=await sb(`shadowing_practice_days?select=day,seconds&user_id=eq.${U.cur}&day=gte.${dayKey(since)}`); const d=T.data(); rows.forEach(r=>{ d.days[r.day]=Math.max(d.days[r.day]||0, r.seconds+(d.pending[r.day]||0)); }); T.save(d); }catch(e){}
+  try{ const rows=await sb(`shadowing_practice_scripts?select=script_id,day,seconds&user_id=eq.${U.cur}`); const d=T.data(); d.scripts=d.scripts||{}; d.spending=d.spending||{}; rows.forEach(r=>{ const m=d.scripts[r.script_id]=d.scripts[r.script_id]||{}; m[r.day]=Math.max(m[r.day]||0, r.seconds+((d.spending[r.script_id]||{})[r.day]||0)); }); T.save(d); }catch(e){} }
+function fmtMin(sec){ return sec<60?'1分未満':Math.round(sec/60)+'分'; }
+function scriptRecord(sid){ const t=T.script(sid), a=attemptsFor(sid); if(!t.secs&&!a.length) return null;
+  const lastDay=t.last||(a.length?dayKey(a[0].at):null); const ago=lastDay?Math.round((Date.now()-new Date(lastDay+'T00:00:00').getTime())/86400000):null;
+  return {min:fmtMin(t.secs), days:t.days||(a.length?new Set(a.map(x=>dayKey(x.at))).size:0), ago, n:a.length, last:a.length?a[0].score:null, today:t.today}; }
+function renderRecordPill(){ const el=$('pRecord'); if(!el||!S.cur) return; const r=scriptRecord(S.cur.id);
+  el.textContent = r ? `⏱ この教材 ${r.min}・${r.days+(r.today>0&&r.today<20?1:0)}日目${r.today?'（今日 '+fmtMin(r.today)+'）':''}${r.n?'・評価 '+r.n+'回・前回 '+r.last+'点':''}` : '⏱ はじめての教材'; }
 function practicedDay(k){ return T.secs(k)>=60 || U.attempts.some(a=>dayKey(a.at)===k); }
 function streak(){ const days=new Set(U.attempts.map(a=>dayKey(a.at))); Object.entries(T.data().days).forEach(([k,v])=>{ if(v>=60) days.add(k); }); let n=0; const d=new Date(); if(!days.has(dayKey(d))) d.setDate(d.getDate()-1); while(days.has(dayKey(d))){ n++; d.setDate(d.getDate()-1); } return n; }
 // "done" under a condition: the latest two v2 attempts that satisfy it both scored 80+
@@ -642,7 +655,7 @@ function renderLib(){
     const b=document.createElement('button'); b.className='card';
     b.innerHTML=`<div class="t">${esc(sc.title)}</div>
       <div class="score ${a.length?'':'none'}">${a.length?`${a[0].score}<small>前回 / ${a.length}回</small>`:'未挑戦'}</div>
-      <div class="m"><span class="pill lv">${esc(sc.level)}</span><span class="pill">${esc(sc.type||CAT_NAME[sc.cat]||'')}</span><span class="pill st-${st}">${ST_LABEL[st]}</span><span>${voiceLabel(sc)}</span><span>${words}語</span></div>`;
+      <div class="m"><span class="pill lv">${esc(sc.level)}</span><span class="pill">${esc(sc.type||CAT_NAME[sc.cat]||'')}</span><span class="pill st-${st}">${ST_LABEL[st]}</span><span>${voiceLabel(sc)}</span><span>${words}語</span>${(()=>{ const r=scriptRecord(sc.id); return r?`<span class="pill" style="background:var(--accent-soft);color:var(--accent-dark)">⏱ ${r.min}・${r.days}日${r.ago===0?'・今日':r.ago===1?'・昨日':r.ago!=null?`・${r.ago}日前`:''}</span>`:''; })()}</div>`;
     b.onclick=()=>openPractice(sc.id);
     lib.appendChild(b);
   });
@@ -685,7 +698,8 @@ function openPractice(id){
   S.cur = allScripts().find(x=>x.id===id); S.idx=0; S.loopsDone=0; S.lastEval=null;
   $('pTitle').textContent=S.cur.title;
   const words = S.cur.s.reduce((n,p)=>n+wordCount(p[0]),0);
-  $('pMeta').innerHTML=`<span class="pill lv">${esc(S.cur.level)}</span><span class="pill">${esc(S.cur.type||CAT_NAME[S.cur.cat]||'')}</span><span class="pill">${voiceLabel(S.cur)}</span><span class="pill">${words}語・${S.cur.s.length}文</span>`;
+  $('pMeta').innerHTML=`<span class="pill lv">${esc(S.cur.level)}</span><span class="pill">${esc(S.cur.type||CAT_NAME[S.cur.cat]||'')}</span><span class="pill">${voiceLabel(S.cur)}</span><span class="pill">${words}語・${S.cur.s.length}文</span><span class="pill" id="pRecord" style="background:var(--accent-soft);color:var(--accent-dark)"></span>`;
+  renderRecordPill();
   primeAudio(S.cur); syncEngineBtn(); syncTranslateBtn(); syncChunkBtn(); if(S.chunk&&isMine(S.cur)&&!hasChunks(S.cur)){ const id=S.cur.id; ensureChunks(S.cur).then(ok=>{ if(ok&&S.cur&&S.cur.id===id) renderScript($('script'),null); }); } $('tgKana').setAttribute('aria-pressed',S.kana); syncJaBtn(); if(S.kana && !(kanaOf(S.cur,0)&&ipaOf(S.cur,0))){ const id=S.cur.id; toast('読み方を作成しています（10〜60秒）…'); ensureKana(S.cur).then(ok=>{ if(S.cur&&S.cur.id===id) toast(ok?'読み方を付けました':'読み方を作成できませんでした：'+(KANA_ERR[id]||'不明')); if(ok && S.cur) renderScript($('script'),null); }); }
   renderScript($('script'), null);
   setStatus('▶ でお手本を再生。文をタップするとその文だけ再生します。');
