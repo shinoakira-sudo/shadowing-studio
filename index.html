@@ -85,6 +85,12 @@ h1,h2,h3{margin:0;font-family:var(--font-ui);text-wrap:balance;font-weight:900}
 .dot{flex:1;height:10px;border-radius:999px;background:var(--line2);min-height:6px}
 .dot.on{background:var(--accent)}
 .dot.goal{background:var(--good)}
+.effort .hero{margin-top:6px}.effort .big{font-family:var(--font-ui);font-size:40px;font-weight:900;color:var(--fg);line-height:1.1}.effort .big small{font-size:16px;margin:0 6px 0 2px;color:var(--muted)}.effort .sub{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.heat{display:flex;gap:6px;margin-top:8px}.heat .hl{display:grid;grid-template-rows:14px repeat(7,14px);gap:3px;font-size:9px;color:var(--muted);font-weight:900;padding-top:17px}.heat .hl span{height:14px;line-height:14px}
+.heat .hg{display:flex;gap:3px;flex:1}.heat .hc{display:grid;grid-template-rows:14px repeat(7,14px);gap:3px;flex:1}.heat .hm{font-size:9px;color:var(--muted);font-weight:900;white-space:nowrap;line-height:14px}
+.cell{display:block;width:100%;height:14px;border-radius:4px;background:var(--line2)}.cell.l-1{background:transparent}.cell.l0{background:var(--line2)}.cell.l1{background:#CFE5F5}.cell.l2{background:#8FC6EC}.cell.l3{background:var(--accent)}.cell.l4{background:var(--good)}.cell.today{outline:2px solid var(--sun);outline-offset:-1px}
+.note .cell{display:inline-block;width:14px;height:14px}
+.weekbars{display:flex;gap:4px;align-items:flex-end;height:90px;margin-top:14px}.weekbars .wk{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}.weekbars .wk i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:var(--accent)}.weekbars .wk i.goal{background:var(--good)}.weekbars .wk small{font-size:8px;color:var(--muted);font-weight:700;margin-top:3px;white-space:nowrap}
 .daylog{display:grid;gap:6px;margin-top:10px}
 .dayrow{display:grid;grid-template-columns:52px 1fr 76px;grid-template-areas:"d bar v" "t t t";gap:2px 8px;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted)}
 .dayrow .d{grid-area:d;color:var(--fg);font-variant-numeric:tabular-nums}.dayrow .d small{display:block;font-size:10px;color:var(--muted)}
@@ -357,7 +363,7 @@ textarea{min-height:150px;font-family:var(--font-script);font-size:16px;line-hei
   <section id="view-history" hidden>
     <div class="topbar">
       <button class="back" id="backLib3" aria-label="ホームへ戻る">←</button>
-      <h1>実施履歴</h1>
+      <h1>努力の記録</h1>
     </div>
     <div id="histBody"></div>
   </section>
@@ -522,7 +528,7 @@ async function flushTime(){ if(!U.cur||inClaude) return; const d=T.data(); for(c
   for(const [sid,m] of Object.entries(d.spending||{})){ for(const [day,secs] of Object.entries(m)){ if(secs<=0) continue;
     try{ const r=await fetch(SB_URL+'/rest/v1/rpc/add_practice_script_seconds',{method:'POST',headers:SB_H,body:JSON.stringify({p_user:U.cur,p_script:sid,p_day:day,p_secs:secs}),keepalive:true}); if(r.ok){ const total=await r.json(); const cur=T.data(); cur.spending[sid][day]=Math.max(0,(cur.spending[sid][day]||0)-secs); if(typeof total==='number'){ cur.scripts=cur.scripts||{}; cur.scripts[sid]=cur.scripts[sid]||{}; cur.scripts[sid][day]=Math.max(cur.scripts[sid][day]||0,total); } T.save(cur); } }catch(e){} } } }
 setInterval(flushTime, 30000); document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushTime(); }); window.addEventListener('pagehide',flushTime);
-async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Date(Date.now()-60*86400000); const rows=await sb(`shadowing_practice_days?select=day,seconds&user_id=eq.${U.cur}&day=gte.${dayKey(since)}`); const d=T.data(); rows.forEach(r=>{ d.days[r.day]=Math.max(d.days[r.day]||0, r.seconds+(d.pending[r.day]||0)); }); T.save(d); }catch(e){}
+async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Date(Date.now()-120*86400000); const rows=await sb(`shadowing_practice_days?select=day,seconds&user_id=eq.${U.cur}&day=gte.${dayKey(since)}`); const d=T.data(); rows.forEach(r=>{ d.days[r.day]=Math.max(d.days[r.day]||0, r.seconds+(d.pending[r.day]||0)); }); T.save(d); }catch(e){}
   try{ const rows=await sb(`shadowing_practice_scripts?select=script_id,day,seconds&user_id=eq.${U.cur}`); const d=T.data(); d.scripts=d.scripts||{}; d.spending=d.spending||{}; rows.forEach(r=>{ const m=d.scripts[r.script_id]=d.scripts[r.script_id]||{}; m[r.day]=Math.max(m[r.day]||0, r.seconds+((d.spending[r.script_id]||{})[r.day]||0)); }); T.save(d); }catch(e){} }
 function fmtMin(sec){ return sec<60?'1分未満':Math.round(sec/60)+'分'; }
 function scriptRecord(sid){ const t=T.script(sid), a=attemptsFor(sid); if(!t.secs&&!a.length) return null;
@@ -678,31 +684,60 @@ $('backPractice').onclick=()=>show('view-practice');
 
 /* ---------- History ---------- */
 function renderHistory(){
-  const root=$('histBody'); const a=U.attempts;
-  if(!a.length){ const goal=T.goal(); const d30=[]; for(let i=29;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=dayKey(d); d30.push({k,m:T.secs(k)/60}); } const maxM=Math.max(goal,...d30.map(x=>x.m));
-    root.innerHTML=`<div class="section" style="margin-bottom:14px"><h2>練習時間（直近30日）</h2><div class="dots" style="height:60px;margin:6px 0 2px">${d30.map(x=>`<span class="dot${x.m>=1?(x.m>=goal?' goal':' on'):''}" title="${x.k} ${Math.floor(x.m)}分" style="height:${6+Math.round(50*x.m/maxM)}px"></span>`).join('')}</div><div class="note" style="margin:0">通算 ${Math.round(Object.values(T.data().days).reduce((n,v)=>n+v,0)/60)} 分 ・ 連続 ${streak()} 日（最高 ${Math.max(streak(),bestStreak())} 日）</div>
-    <div class="daylog">${d30.slice().reverse().filter(x=>x.m>=1).map(x=>{ const dt=new Date(x.k+'T00:00:00'); return `<div class="dayrow${x.m>=goal?' goal':''}"><span class="d">${dt.getMonth()+1}/${dt.getDate()}<small>${'日月火水木金土'[dt.getDay()]}</small></span><span class="bar"><i style="width:${Math.min(100,100*x.m/Math.max(goal,maxM))}%"></i></span><span class="v">${Math.floor(x.m)}分</span></div>`; }).join('')}</div></div><div class="note">評価の記録はまだありません。</div>`; return; }
-  const byId=Object.fromEntries(allScripts().map(s=>[s.id,s]));
-  // trend of last 30 attempts (oldest→newest)
-  const tr=a.slice(0,30).reverse(); const W=520,H=120,pad=10; const x=i=>pad+(tr.length>1?i/(tr.length-1):0.5)*(W-2*pad); const y=s=>H-pad-(s/100)*(H-2*pad);
-  const path=tr.map((t,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(t.score).toFixed(1)).join(' ');
-  const best=Math.max(...a.map(t=>t.score)); const avgAll=Math.round(a.reduce((n,t)=>n+t.score,0)/a.length);
+  const root=$('histBody'); const a=U.attempts; const byId=Object.fromEntries(allScripts().map(s=>[s.id,s]));
+  const goal=T.goal(), days=T.data().days, now=new Date(), today=dayKey(now);
+  const minOf=k=>(days[k]||0)/60;
   const groups={}; a.forEach(t=>{ (groups[dayKey(t.at)]=groups[dayKey(t.at)]||[]).push(t); });
-  const goal=T.goal(); const d30=[]; for(let i=29;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=dayKey(d); d30.push({k,m:T.secs(k)/60}); }
-  const totalMin=Math.round(Object.values(T.data().days).reduce((n,v)=>n+v,0)/60), goalDays=d30.filter(x=>x.m>=goal).length, maxM=Math.max(goal,...d30.map(x=>x.m));
-  root.innerHTML=`<div class="section" style="margin-bottom:14px"><h2>練習時間（直近30日）</h2>
-    <div class="dots" style="height:60px;margin:6px 0 2px" aria-label="日ごとの練習時間">${d30.map(x=>`<span class="dot${x.m>=1?(x.m>=goal?' goal':' on'):''}" title="${x.k} ${Math.floor(x.m)}分" style="height:${6+Math.round(50*x.m/maxM)}px"></span>`).join('')}</div>
-    <div class="note" style="margin:0">目標 ${goal}分を達成した日: ${goalDays} / 30 日 ・ 通算 ${totalMin} 分（お手本の再生と録音の合計時間）・ 連続 ${streak()} 日（最高 ${Math.max(streak(),bestStreak())} 日）</div>
-    <div class="daylog">${d30.slice().reverse().filter(x=>x.m>=1||groups[x.k]).map(x=>{ const dt=new Date(x.k+'T00:00:00'); const sids=[...new Set(((T.data().scripts&&Object.entries(T.data().scripts).filter(([sid,m])=>(m[x.k]||0)>=20).map(([sid])=>sid))||[]).concat((groups[x.k]||[]).map(t=>t.sid)))]; const names=sids.map(sid=>{ const sc=byId[sid]; return sc?sc.title:sid; }).slice(0,3).join('、');
-      return `<div class="dayrow${x.m>=goal?' goal':''}"><span class="d">${dt.getMonth()+1}/${dt.getDate()}<small>${'日月火水木金土'[dt.getDay()]}</small></span><span class="bar"><i style="width:${Math.min(100,100*x.m/Math.max(goal,maxM))}%"></i></span><span class="v">${Math.floor(x.m)}分${(groups[x.k]||[]).length?'・'+(groups[x.k]||[]).length+'本':''}</span><span class="t">${esc(names)}${sids.length>3?' ほか':''}</span></div>`; }).join('')||'<div class="note">まだ記録がありません。</div>'}</div></div>
-  <div class="section" style="margin-bottom:14px"><h2>スコア推移（直近30回）</h2>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="スコア推移">
-      ${[50,80].map(v=>`<line x1="${pad}" y1="${y(v)}" x2="${W-pad}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W-pad}" y="${y(v)-3}" text-anchor="end" font-size="10" fill="var(--muted)">${v}</text>`).join('')}
-      <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-      ${tr.map((t,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(t.score).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}
-    </svg>
-    <div class="note" style="margin-top:6px">通算 ${a.length} 回 ・ 平均 ${avgAll} 点 ・ ベスト ${best} 点 ・ 連続 ${streak()} 日 ・ 定着 ${allScripts().filter(s=>statusOf(s.id)==='done').length} 本</div></div>
-    ${Object.keys(groups).sort().reverse().map(k=>`<div class="eyebrow" style="margin:14px 0 6px">${k}（${groups[k].length}本）</div><div class="list" style="margin-top:0">${groups[k].map(t=>{ const sc=byId[t.sid]; return `<button class="card hcard" data-sid="${esc(t.sid)}"><div class="t">${esc(sc?sc.title:t.sid)}</div><div class="score">${t.score}<small>${new Date(t.at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})} ・ ${(+t.speed).toFixed(1)}×</small></div><div class="m">${t.cov!=null?`<span>再現 ${t.cov}</span>`:''}<span>発音 ${t.p}</span><span>抑揚 ${t.i}</span><span>流暢 ${t.f}</span>${(t.v||1)<2?'<span title="旧ロジックの採点（抜け・言い違いが減点されていない可能性があります）">旧評価</span>':''}</div></button>`; }).join('')}</div>`).join('')}`;
+  const pd=practicedDays(); const totalSec=Object.values(days).reduce((n,v)=>n+v,0);
+  const hm=s=>{ const m=Math.round(s/60); return m>=60?`${Math.floor(m/60)}<small>時間</small>${m%60}<small>分</small>`:`${m}<small>分</small>`; };
+  const st=streak(), best=Math.max(st,bestStreak());
+  // this week vs last week (Mon–Sun)
+  const weekStart=d=>{ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; };
+  const sumRange=(from,n)=>{ let s=0; for(let i=0;i<n;i++){ const d=new Date(from); d.setDate(d.getDate()+i); s+=minOf(dayKey(d)); } return s; };
+  const ws=weekStart(now); const thisW=sumRange(ws,7); const lw=new Date(ws); lw.setDate(lw.getDate()-7); const lastW=sumRange(lw,7);
+  const first=[...pd].sort()[0]; const sinceDays=first?Math.round((now-new Date(first+'T00:00:00'))/86400000)+1:0;
+  const msg = st>=7 ? `${st}日連続。ここまで続いている人はごく少数です。` : st>=3 ? `${st}日連続。あと${7-st}日で1週間です。` : st>=1 ? `今日も記録が伸びました。明日もつなげましょう。` : `今日まだ0分。1分でも声に出せば連続がつながります。`;
+  // 12-week heat calendar (columns = weeks, rows = Mon..Sun)
+  const cols=[]; const start=new Date(ws); start.setDate(start.getDate()-7*11);
+  for(let c=0;c<12;c++){ const cells=[]; for(let r=0;r<7;r++){ const d=new Date(start); d.setDate(d.getDate()+c*7+r); const k=dayKey(d); const m=minOf(k); const did=pd.has(k); const lvl=d>now?-1:m>=goal?4:m>=goal*0.6?3:m>=1?2:did?1:0; cells.push({k,m,lvl,n:(groups[k]||[]).length,d}); } cols.push(cells); }
+  const monthLabels=cols.map((c,i)=>{ const d=c[0].d; return (i===0||d.getDate()<=7)?`${d.getMonth()+1}月`:''; });
+  // weekly totals (12 weeks)
+  const weeks=cols.map(c=>({m:c.reduce((n,x)=>n+x.m,0), days:c.filter(x=>x.lvl>=1).length, label:`${c[0].d.getMonth()+1}/${c[0].d.getDate()}`})); const maxW=Math.max(goal*7,...weeks.map(w=>w.m));
+  // day log (30 days)
+  const d30=[]; for(let i=0;i<30;i++){ const d=new Date(now); d.setDate(d.getDate()-i); const k=dayKey(d); d30.push({k,m:minOf(k),d}); }
+  const maxM=Math.max(goal,...d30.map(x=>x.m));
+  const rows=d30.filter(x=>x.m>=1||groups[x.k]).map(x=>{ const sids=[...new Set(Object.entries(T.data().scripts||{}).filter(([sid,m])=>(m[x.k]||0)>=20).map(([sid])=>sid).concat((groups[x.k]||[]).map(t=>t.sid)))]; const names=sids.map(sid=>byId[sid]?byId[sid].title:sid).slice(0,3).join('、');
+    return `<div class="dayrow${x.m>=goal?' goal':''}"><span class="d">${x.d.getMonth()+1}/${x.d.getDate()}<small>${'日月火水木金土'[x.d.getDay()]}</small></span><span class="bar"><i style="width:${Math.min(100,100*x.m/maxM)}%"></i></span><span class="v">${Math.floor(x.m)}分${(groups[x.k]||[]).length?'・'+(groups[x.k]||[]).length+'本':''}</span><span class="t">${esc(names)}${sids.length>3?' ほか':''}</span></div>`; }).join('');
+  const doneN=allScripts().filter(s=>statusOf(s.id)==='done').length;
+  // score trend, kept but folded away
+  const tr=a.slice(0,30).reverse(); const W=520,H=120,pad=10; const x=i=>pad+(tr.length>1?i/(tr.length-1):0.5)*(W-2*pad); const y=v=>H-pad-(v/100)*(H-2*pad);
+  const path=tr.map((t,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(t.score).toFixed(1)).join(' ');
+  root.innerHTML=`
+    <div class="section effort" style="margin-bottom:14px">
+      <div class="eyebrow">これまでの努力</div>
+      <div class="hero"><div class="big">${hm(totalSec)}</div><div class="sub">声に出した合計時間（お手本の再生＋録音）</div></div>
+      <div class="todaygrid" style="margin-top:12px">
+        <div class="stat"><div class="eyebrow">練習した日</div><div class="num">${pd.size}<small>日</small></div></div>
+        <div class="stat"><div class="eyebrow">連続</div><div class="num${st>=3?' fire':''}">${st>=3?'🔥':''}${st}<small>日</small></div></div>
+        <div class="stat"><div class="eyebrow">最高連続</div><div class="num">${best}<small>日</small></div></div>
+        <div class="stat"><div class="eyebrow">目標達成</div><div class="num">${d30.filter(x=>x.m>=goal).length}<small>/30日</small></div></div>
+      </div>
+      <p class="say" style="margin:12px 0 0">${msg}${sinceDays>1?` 始めてから ${sinceDays} 日。`:''}</p>
+      <div class="note" style="margin:6px 0 0">今週 ${Math.round(thisW)}分${lastW?`（先週 ${Math.round(lastW)}分、${thisW>=lastW?'+':''}${Math.round(thisW-lastW)}分）`:''}</div>
+    </div>
+    <div class="section" style="margin-bottom:14px"><h2>12週間の記録</h2>
+      <div class="heat"><div class="hl">${['月','','水','','金','','日'].map(l=>`<span>${l}</span>`).join('')}</div>
+        <div class="hg">${cols.map((c,i)=>`<div class="hc"><span class="hm">${monthLabels[i]}</span>${c.map(x=>`<span class="cell l${x.lvl}${x.k===today?' today':''}" title="${x.k} ${Math.floor(x.m)}分${x.n?'・'+x.n+'本':''}"></span>`).join('')}</div>`).join('')}</div></div>
+      <div class="note" style="margin:8px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>少ない</span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span><span>目標達成</span></div>
+      <div class="weekbars">${weeks.map(w=>`<div class="wk"><i style="height:${Math.round(100*w.m/maxW)}%" class="${w.m>=goal*7?'goal':''}"></i><small>${w.label}</small></div>`).join('')}</div>
+      <div class="note" style="margin:4px 0 0">週ごとの合計時間（緑＝毎日の目標 ${goal} 分 × 7 日に到達）</div>
+    </div>
+    <div class="section" style="margin-bottom:14px"><h2>日ごとの記録（直近30日）</h2><div class="daylog">${rows||'<div class="note">まだ記録がありません。</div>'}</div></div>
+    <div class="section" style="margin-bottom:14px"><h2>定着した教材 <span class="note" style="margin:0;font-weight:400">${doneN} 本</span></h2>
+      <details><summary class="note" style="margin:0;cursor:pointer">評価の履歴を見る（${a.length} 回）</summary>
+      ${a.length?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px" aria-label="スコア推移">${[50,80].map(v=>`<line x1="${pad}" y1="${y(v)}" x2="${W-pad}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W-pad}" y="${y(v)-3}" text-anchor="end" font-size="10" fill="var(--muted)">${v}</text>`).join('')}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${tr.map((t,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(t.score).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}</svg>`:''}
+      ${Object.keys(groups).sort().reverse().slice(0,30).map(k=>`<div class="eyebrow" style="margin:14px 0 6px">${k}（${groups[k].length}本）</div><div class="list" style="margin-top:0">${groups[k].map(t=>{ const sc=byId[t.sid]; return `<button class="card hcard" data-sid="${esc(t.sid)}"><div class="t">${esc(sc?sc.title:t.sid)}</div><div class="score">${t.score}<small>${new Date(t.at).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})} ・ ${(+t.speed).toFixed(1)}×</small></div><div class="m">${t.cov!=null?`<span>再現 ${t.cov}</span>`:''}<span>発音 ${t.p}</span><span>抑揚 ${t.i}</span><span>流暢 ${t.f}</span>${t.blind?'<span>スクリプト非表示</span>':''}${(t.v||1)<2?'<span title="旧ロジックの採点">旧評価</span>':''}</div></button>`; }).join('')}</div>`).join('')}
+      </details></div>`;
   root.querySelectorAll('.hcard').forEach(b=>b.onclick=()=>{ if(byId[b.dataset.sid]) openPractice(b.dataset.sid); });
 }
 
