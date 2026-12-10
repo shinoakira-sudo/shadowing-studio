@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Shadowing Studio — model audio with Google Cloud Text-to-Speech (Neural2), mixed native accents.
-// POST { ids?: string[], offset?: number, limit?: number, force?: boolean }
+// POST { ids?: string[], offset?: number, limit?: number, force?: boolean }  |  POST { user: true } (one user script per call)
 // Reads the script list from the public app, synthesizes SSML with sentence marks, stores MP3 in Storage
 // (bucket shadowing-audio, path v2/<id>.mp3) and the timeline in public.shadowing_audio.
 // Secrets: GOOGLE_TTS_API_KEY (required), SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (provided).
@@ -38,6 +38,37 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   let body: { ids?: string[]; offset?: number; limit?: number; force?: boolean } = {};
   try { body = await req.json(); } catch { /* defaults */ }
+
+  // { user: true } — background mode for user-registered scripts mirrored in public.shadowing_user_scripts:
+  // synthesize one script that has no audio yet, store it under user/<id>.mp3 and register it in shadowing_audio
+  // (the app loads that table at startup, so the script then plays with the file engine instead of device TTS).
+  if ((body as any).user) {
+    const { data: rows } = await sb.from("shadowing_user_scripts").select("id,sentences,updated_at").order("updated_at", { ascending: true });
+    const { data: have } = await sb.from("shadowing_audio").select("id").like("id", "u%");
+    const done = new Set((have ?? []).map((x: { id: string }) => x.id));
+    const row = (rows ?? []).find((r: any) => !done.has(r.id) && Array.isArray(r.sentences) && r.sentences.length);
+    if (!row) return json({ idle: true });
+    const sentences: string[] = row.sentences.map(String);
+    const h = [...row.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
+    const gender = h % 2 ? "m" : "f", roster = VOICES[gender], v = roster[Math.floor(h / 2) % roster.length];
+    const ssml = "<speak>" + sentences.map((t, i) => `<mark name="s${i}"/>${esc(t)}<mark name="e${i}"/>` + (i < sentences.length - 1 ? `<break time="${GAP_MS}ms"/>` : "")).join("") + "</speak>";
+    const r = await fetch("https://texttospeech.googleapis.com/v1beta1/text:synthesize", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ input: { ssml }, voice: { languageCode: v.lang, name: v.name }, audioConfig: { audioEncoding: "MP3", speakingRate: 1.0, sampleRateHertz: 24000 }, enableTimePointing: ["SSML_MARK"] }),
+    });
+    if (!r.ok) { const detail = (await r.text()).slice(0, 300); await sb.from("shadowing_user_scripts").update({ updated_at: new Date().toISOString() }).eq("id", row.id); return json({ id: row.id, error: `TTS ${r.status}: ${detail}` }, 502); }
+    const g = await r.json();
+    const tp: Record<string, number> = {}; for (const t of g.timepoints ?? []) tp[t.markName] = t.timeSeconds;
+    const segs = sentences.map((_, i) => ({ start: +(tp[`s${i}`] ?? 0).toFixed(3), end: +(tp[`e${i}`] ?? 0).toFixed(3) }));
+    const dur = segs.length ? segs[segs.length - 1].end : 0;
+    const bytes = Uint8Array.from(atob(g.audioContent), c => c.charCodeAt(0));
+    const path = `user/${row.id}.mp3`;
+    const up = await sb.storage.from("shadowing-audio").upload(path, bytes, { contentType: "audio/mpeg", upsert: true, cacheControl: "31536000" });
+    if (up.error) return json({ id: row.id, error: "upload: " + up.error.message }, 502);
+    const url = sb.storage.from("shadowing-audio").getPublicUrl(path).data.publicUrl;
+    const { error } = await sb.from("shadowing_audio").upsert({ id: row.id, voice: v.name, accent: v.accent, gender, url, timeline: { segs, dur }, chars: sentences.join("").length, updated_at: new Date().toISOString() });
+    return json({ id: row.id, voice: v.name, dur, error: error?.message });
+  }
 
   const all: { id: string; voice: string; s: [string, string][] }[] = await (await fetch(CONTENT_URL)).json();
   let targets = body.ids ? all.filter(sc => body.ids!.includes(sc.id)) : all.slice(body.offset ?? 0, (body.offset ?? 0) + (body.limit ?? 10));

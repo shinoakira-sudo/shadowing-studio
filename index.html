@@ -971,7 +971,7 @@ function primeAudio(sc){ // call inside a user gesture so later play() calls are
 }
 function playFrom(i, single){
   stopPlay(); S.playing=true; $('btnPlay').textContent='❚❚'; const my=++seq; document.querySelectorAll('.parrot').forEach(p=>p.classList.add('talk'));
-  setStatus((single?`${i+1}文目を再生中`:`再生中 ${S.speed.toFixed(1)}×`)+(useFile()?(CLOUD.map[S.cur.id]&&!inClaude?'  ☁ '+voiceLabel(S.cur):(useCloud?'  ☁ ストリーミング':'  同梱音声')):(voice?'  端末音声: '+deviceVoiceName():'')));
+  setStatus((single?`${i+1}文目を再生中`:`再生中 ${S.speed.toFixed(1)}×`)+(useFile()?(CLOUD.map[S.cur.id]&&!inClaude?'  ☁ '+voiceLabel(S.cur):(useCloud?'  ☁ ストリーミング':'  同梱音声')):(voice?'  端末音声: '+deviceVoiceName()+'（サーバ音声を作成中）':'  端末音声（サーバ音声を作成中）')));
   if(useFile()) playAudioFrom(i, single, my); else playTTSFrom(i, single, my);
 }
 function finishPlay(msg){ S.playing=false; document.querySelectorAll('.parrot').forEach(p=>p.classList.remove('talk')); $('btnPlay').textContent='▶'; cancelAnimationFrame(raf); clearWords(); setStatus(msg); }
@@ -1040,8 +1040,10 @@ function playTTSFrom(i, single, my){
         finishPlay('この文の再生が終わりました。'); return; }
       if(S.sentMode){ finishPlay('1文ずつ止める: ▶ または「次の文」で続けます。'); return; }
       setTimeout(()=>speakAt(k+1),120); };
-    u.onerror=()=>{ if(my===seq) finishPlay('音声の再生に失敗しました。もう一度お試しください。'); };
-    synth.speak(u);
+    u.onerror=ev=>{ if(my!==seq) return; if(ev&&ev.error==='interrupted'||ev&&ev.error==='canceled') return; finishPlay('端末の音声合成が使えませんでした（'+(ev&&ev.error||'不明')+'）。この教材のお手本音声はサーバで作成中です。数分後にもう一度開いてください。'); };
+    let started=false; u.onstart=()=>{ started=true; };
+    setTimeout(()=>{ if(my!==seq) return; try{ synth.resume(); }catch(e){} synth.speak(u);
+      setTimeout(()=>{ if(my===seq&&!started&&!synth.speaking){ finishPlay('端末の音声が開始されませんでした。この教材のお手本音声はサーバで作成中です。数分後にもう一度開いてください。'); } }, 4000); }, k===startIdx?60:0);
   };
   speakAt(i);
 }
@@ -1504,7 +1506,13 @@ async function syncUserScripts(){
       if(!km[sc.id]&&Array.isArray(row.kana)&&Array.isArray(row.ipa)&&row.kana.length===sc.s.length){ km[sc.id]={accent:'US',kana:row.kana,ipa:row.ipa}; n++; } }
     if(n){ LS.set('ss.chunkmap',cm); LS.set('ss.kanamap',km); rebuildKana(); if(S.cur&&isMine(S.cur)){ syncChunkBtn(); renderScript($('script'),null); } }
   }catch(e){}
+  watchUserAudio();
 }
+// server-side voices for user scripts arrive a few minutes after registration: poll until every user script has one
+let audioWatch=null;
+function watchUserAudio(){ if(audioWatch||inClaude) return; const pending=()=>userScripts.some(sc=>!CLOUD.map[sc.id]); if(!pending()) return;
+  audioWatch=setInterval(async()=>{ await loadCloudAudio(); if(S.cur&&isMine(S.cur)&&hasAudio(S.cur)&&!S.playing){ syncEngineBtn(); primeAudio(S.cur); setStatus('お手本音声（'+voiceLabel(S.cur)+'）が用意できました。▶ で再生できます。'); }
+    if(!pending()){ clearInterval(audioWatch); audioWatch=null; } }, 45000); }
 async function repairUserScripts(){
   if(!userScripts.length) return;
   await syncUserScripts();
