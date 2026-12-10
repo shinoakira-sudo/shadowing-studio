@@ -78,9 +78,9 @@ h1,h2,h3{margin:0;font-family:var(--font-ui);text-wrap:balance;font-weight:900}
 .avatar.big{width:46px;height:46px;font-size:19px;grid-row:1/3;box-shadow:none;border:0}
 .today{background:var(--surface);border:2px solid var(--line2);border-radius:22px;padding:14px 16px;margin-top:12px;box-shadow:var(--shadow)}
 .todaygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stat .num{font-family:var(--font-ui);font-weight:900;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px;color:var(--accent)}
+.stat .num{white-space:nowrap;font-family:var(--font-ui);font-weight:900;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px;color:var(--accent)}
 .stat .num small{font-size:11px;font-weight:700;color:var(--muted);margin-left:2px}
-.stat .num.fire{color:var(--sun-dark)}
+.stat .num.fire{font-size:22px;color:var(--sun-dark)}
 .dots{display:flex;gap:5px;margin:12px 0 4px;align-items:flex-end;height:28px}
 .dot{flex:1;height:10px;border-radius:999px;background:var(--line2);min-height:6px}
 .dot.on{background:var(--accent)}
@@ -604,7 +604,7 @@ $('userForm').onsubmit=async e=>{ e.preventDefault(); const name=$('uName').valu
   let u={id:'local-'+Date.now(), name, color:newColor, created_at:new Date().toISOString()};
   try{ const rows=await sb('shadowing_users',{method:'POST',body:JSON.stringify({name,color:newColor}),headers:{Prefer:'return=representation'}}); u=rows[0]; U.online=true; }catch(err){ U.online=false; toast('クラウドに接続できないため、この端末だけのユーザーとして追加しました'); }
   U.list.push(u); LS.set('ss.users',U.list); $('uName').value=''; selectUser(u.id); };
-async function selectUser(id){ U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); renderHome(); }
+async function selectUser(id){ U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); await loadTime(); renderHome(); }
 $('btnUser').onclick=async()=>{ show('view-users'); renderUsers(); await loadUsers(); renderUsers(); };
 
 /* ---------- Home ---------- */
@@ -1652,7 +1652,7 @@ async function repairUserScripts(){
 (async function boot(){
   loadCloudAudio(); loadKana(); importFromHash(); repairUserScripts();
   if(U.cur && curUser()){ renderHome(); show('view-library'); await loadUsers(); await loadAttempts(); await loadTime(); renderHome(); }
-  else { show('view-users'); renderUsers(); await loadUsers(); renderUsers(); if(U.list.length===1 && !U.cur){ /* single learner: no need to ask */ selectUser(U.list[0].id); } }
+  else { show('view-users'); renderUsers(); await loadUsers(); renderUsers(); if(U.cur && curUser()) selectUser(U.cur); else if(U.list.length===1 && !U.cur){ /* single learner: no need to ask */ selectUser(U.list[0].id); } }
 })();
 </script>
 
