@@ -484,13 +484,13 @@ const COLORS = ['#0C7C7A','#C4452E','#2E6FB5','#7A4DB5','#C27A00','#2E8B57','#B5
 function curUser(){ return U.list.find(u=>u.id===U.cur)||null; }
 async function loadUsers(){ try{ U.list=await sb('shadowing_users?select=*&order=created_at'); LS.set('ss.users',U.list); U.online=true; }catch(e){ U.online=false; } return U.list; }
 async function loadAttempts(){ if(!U.cur) return; U.attempts=LS.get('ss.att.'+U.cur,[]);
-  try{ const rows=await sb(`shadowing_attempts?select=id,script_id,score,pronunciation,intonation,fluency,speed,duration_sec,created_at,coverage,eval_version&user_id=eq.${U.cur}&order=created_at.desc&limit=2000`);
-    U.attempts=rows.map(r=>({id:r.id,sid:r.script_id,score:r.score,p:r.pronunciation,i:r.intonation,f:r.fluency,speed:+r.speed,dur:+r.duration_sec,at:+new Date(r.created_at),cov:r.coverage,v:r.eval_version||1})); LS.set('ss.att.'+U.cur,U.attempts); U.online=true; await flushQueue(); }catch(e){ U.online=false; } }
+  try{ const rows=await sb(`shadowing_attempts?select=id,script_id,score,pronunciation,intonation,fluency,speed,duration_sec,created_at,coverage,eval_version,blind&user_id=eq.${U.cur}&order=created_at.desc&limit=2000`);
+    U.attempts=rows.map(r=>({id:r.id,sid:r.script_id,score:r.score,p:r.pronunciation,i:r.intonation,f:r.fluency,speed:+r.speed,dur:+r.duration_sec,at:+new Date(r.created_at),cov:r.coverage,v:r.eval_version||1,blind:!!r.blind})); LS.set('ss.att.'+U.cur,U.attempts); U.online=true; await flushQueue(); }catch(e){ U.online=false; } }
 async function flushQueue(){ const q=LS.get('ss.queue',[]); if(!q.length) return; const rest=[]; for(const row of q){ try{ await sb('shadowing_attempts',{method:'POST',body:JSON.stringify(row),headers:{Prefer:'return=minimal'}}); }catch(e){ rest.push(row); } } LS.set('ss.queue',rest); }
 async function saveAttempt(ev,g){
   if(!U.cur) return;
-  const row={user_id:U.cur, script_id:S.cur.id, script_title:S.cur.title, score:g.overall|0, pronunciation:g.pronunciation|0, intonation:g.intonation|0, fluency:g.fluency|0, speed:S.speed, duration_sec:Math.round(ev.dur*10)/10, points:g.points||null, transcript:g.transcript||null, coverage:g.coverage==null?null:g.coverage|0, eval_version:g.version|0||1};
-  const local={id:'local-'+Date.now(), sid:row.script_id, score:row.score, p:row.pronunciation, i:row.intonation, f:row.fluency, speed:row.speed, dur:row.duration_sec, at:Date.now(), cov:row.coverage, v:row.eval_version};
+  const row={user_id:U.cur, script_id:S.cur.id, script_title:S.cur.title, score:g.overall|0, pronunciation:g.pronunciation|0, intonation:g.intonation|0, fluency:g.fluency|0, speed:S.speed, duration_sec:Math.round(ev.dur*10)/10, points:g.points||null, transcript:g.transcript||null, coverage:g.coverage==null?null:g.coverage|0, eval_version:g.version|0||1, blind:!!S.blind};
+  const local={id:'local-'+Date.now(), sid:row.script_id, score:row.score, p:row.pronunciation, i:row.intonation, f:row.fluency, speed:row.speed, dur:row.duration_sec, at:Date.now(), cov:row.coverage, v:row.eval_version, blind:row.blind};
   U.attempts.unshift(local); LS.set('ss.att.'+U.cur,U.attempts);
   try{ await sb('shadowing_attempts',{method:'POST',body:JSON.stringify(row),headers:{Prefer:'return=minimal'}}); U.online=true; }
   catch(e){ U.online=false; const q=LS.get('ss.queue',[]); q.push(row); LS.set('ss.queue',q); toast('クラウドに保存できなかったため、端末に保存しました（次回接続時に送信）'); }
@@ -513,19 +513,42 @@ setInterval(flushTime, 30000); document.addEventListener('visibilitychange',()=>
 async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Date(Date.now()-60*86400000); const rows=await sb(`shadowing_practice_days?select=day,seconds&user_id=eq.${U.cur}&day=gte.${dayKey(since)}`); const d=T.data(); rows.forEach(r=>{ d.days[r.day]=Math.max(d.days[r.day]||0, r.seconds+(d.pending[r.day]||0)); }); T.save(d); }catch(e){} }
 function practicedDay(k){ return T.secs(k)>=60 || U.attempts.some(a=>dayKey(a.at)===k); }
 function streak(){ const days=new Set(U.attempts.map(a=>dayKey(a.at))); Object.entries(T.data().days).forEach(([k,v])=>{ if(v>=60) days.add(k); }); let n=0; const d=new Date(); if(!days.has(dayKey(d))) d.setDate(d.getDate()-1); while(days.has(dayKey(d))){ n++; d.setDate(d.getDate()-1); } return n; }
+// "done" under a condition: the latest two v2 attempts that satisfy it both scored 80+
+function doneWith(sid, cond){ const a=attemptsFor(sid).filter(x=>(x.v||1)>=2 && cond(x)); return a.length>=2 && a[0].score>=80 && a[1].score>=80; }
+function lastAt(sid, cond){ const a=attemptsFor(sid).filter(x=>!cond||cond(x)); return a.length?a[0].at:0; }
+// Stage of one of the learner's own speeches (自作・マイ教材): 1 normal → 2 at 1.2× → 3 script hidden → 4 maintenance
+function ownStage(sid){ if(!doneWith(sid,()=>true)) return 1; if(!doneWith(sid,x=>x.speed>=1.2)) return 2; if(!doneWith(sid,x=>x.blind)) return 3; return 4; }
+const isOwn = sc => sc.cat==='user' || sc.cat==='mine';
 function recommend(){
-  const list=allScripts(); const now=Date.now(), day=86400000;
+  const list=allScripts(); const now=Date.now(), day=86400000, today=dayKey(now);
+  // 0) carry on with what was practised yesterday (or today) until it is settled: spaced repetition of one passage over a few days
+  const recentDays=[...new Set(U.attempts.filter(a=>now-a.at<2.5*day && dayKey(a.at)!==today).map(a=>a.sid))];
+  for(const sid of recentDays){ const sc=list.find(x=>x.id===sid); if(!sc) continue; const st=statusOf(sid);
+    if(st==='review'||st==='almost') return {sc, why:(st==='almost'?'昨日の続き。もう一度 80 点以上で定着です':'昨日の続き。同じ教材を2〜3日続けると定着します（前回 '+attemptsFor(sid)[0].score+' 点）')};
+    if(isOwn(sc)){ const g=ownStage(sid); if(g===2&&!attemptsFor(sid).some(x=>x.speed>=1.2&&now-x.at<day)) return {sc, why:'昨日の続き。定着したので速度 1.2× で', speed:1.2}; if(g===3&&!attemptsFor(sid).some(x=>x.blind&&now-x.at<day)) return {sc, why:'昨日の続き。1.2× もできたので、スクリプトを隠して', speed:1.2, blind:true}; } }
   // 1) 要復習 whose last attempt is at least a day old (sleep on it, then retry)
   const due=list.filter(sc=>statusOf(sc.id)==='review' && now-attemptsFor(sc.id)[0].at>=day).sort((a,b)=>attemptsFor(a.id)[0].score-attemptsFor(b.id)[0].score);
   if(due.length){ const last=attemptsFor(due[0].id)[0]; return {sc:due[0], why:(last.v||1)<2&&last.score>=80?'採点方式を改めたので、新しい評価でもう一度。前回 '+last.score+' 点（旧評価）':'要復習。前回 '+last.score+' 点。一晩おいての再挑戦です'}; }
   // 2) あと1回で定着, 1+ day old
   const almost=list.filter(sc=>statusOf(sc.id)==='almost' && now-attemptsFor(sc.id)[0].at>=day);
   if(almost.length) return {sc:almost[0], why:'もう一度 80 点以上で定着になります'};
-  // 3) 未着手: prefer the level the learner is doing well at, then next level up
+  // 3) own speeches: next stage once a day has passed; maintenance check every 3 weeks
+  const own=list.filter(sc=>isOwn(sc)&&statusOf(sc.id)==='done'&&now-attemptsFor(sc.id)[0].at>=day);
+  for(const sc of own){ const g=ownStage(sc.id);
+    if(g===2) return {sc, why:'定着したスピーチを速度 1.2× で。余裕を作る段階です', speed:1.2};
+    if(g===3) return {sc, why:'1.2× もできたので、スクリプトを隠してシャドーイング', speed:1.2, blind:true};
+    if(g===4 && now-attemptsFor(sc.id)[0].at>=21*day) return {sc, why:'3週間ぶりの確認。スクリプトを隠して、言えるか確かめます', speed:1.2, blind:true}; }
+  // 4) settled TOEIC passages: spaced checks after 1 week and after 1 month
+  const settled=list.filter(sc=>!isOwn(sc)&&statusOf(sc.id)==='done');
+  const week=settled.filter(sc=>{ const t=now-attemptsFor(sc.id)[0].at; return t>=7*day && t<30*day && attemptsFor(sc.id).length<=3; });
+  if(week.length) return {sc:week[0], why:'定着から1週間。1回おさらいして、覚えているか確認します'};
+  const month=settled.filter(sc=>now-attemptsFor(sc.id)[0].at>=30*day);
+  if(month.length) return {sc:month[0], why:'1か月ぶりの確認。80 点を割っていたら2〜3日続けます'};
+  // 5) 未着手: prefer the level the learner is doing well at, then next level up
   const fresh=list.filter(sc=>statusOf(sc.id)==='new' && sc.cat!=='user');
   if(fresh.length){ const recent=U.attempts.slice(0,10); const avg=recent.length?recent.reduce((n,a)=>n+a.score,0)/recent.length:0;
     const pref= avg>=85?'TOEIC 860':avg>=70?'TOEIC 730':'TOEIC 600'; const pick=fresh.find(sc=>sc.level===pref)||fresh[0]; return {sc:pick, why:'未着手の教材。'+pick.level+' レベル'}; }
-  // 4) everything attempted: weakest average
+  // 6) everything attempted: weakest average
   const scored=list.map(sc=>({sc,avg:attemptsFor(sc.id).reduce((n,a)=>n+a.score,0)/Math.max(1,attemptsFor(sc.id).length)})).sort((a,b)=>a.avg-b.avg);
   return scored.length?{sc:scored[0].sc, why:'平均点がいちばん低い教材です'}:null;
 }
@@ -554,7 +577,7 @@ $('userForm').onsubmit=async e=>{ e.preventDefault(); const name=$('uName').valu
   let u={id:'local-'+Date.now(), name, color:newColor, created_at:new Date().toISOString()};
   try{ const rows=await sb('shadowing_users',{method:'POST',body:JSON.stringify({name,color:newColor}),headers:{Prefer:'return=representation'}}); u=rows[0]; U.online=true; }catch(err){ U.online=false; toast('クラウドに接続できないため、この端末だけのユーザーとして追加しました'); }
   U.list.push(u); LS.set('ss.users',U.list); $('uName').value=''; selectUser(u.id); };
-async function selectUser(id){ await flushTime(); U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); await loadTime(); renderHome(); }
+async function selectUser(id){ U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); renderHome(); }
 $('btnUser').onclick=async()=>{ show('view-users'); renderUsers(); await loadUsers(); renderUsers(); };
 
 /* ---------- Home ---------- */
@@ -585,7 +608,7 @@ function renderHome(){
     ${rec?`<button class="recbtn" id="btnRec1"><span class="eyebrow" style="color:var(--accent-fg);opacity:.85">今日のおすすめ</span><b>${esc(rec.sc.title)}</b><small>${esc(rec.why)}　・　${esc(rec.sc.level)}</small></button>`:''}
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="btnHist">実施履歴を見る</button></div>
     ${U.online?'':'<div class="note" style="margin-top:8px">クラウド未接続：記録は端末に保存し、接続できたときに送信します。</div>'}`;
-  if(rec) $('btnRec1').onclick=()=>openPractice(rec.sc.id);
+  if(rec) $('btnRec1').onclick=()=>{ openPractice(rec.sc.id); if(rec.speed) setSpeed(rec.speed); if(rec.blind&&!S.blind) $('tgBlind').click(); if(rec.blind===undefined&&S.blind) $('tgBlind').click(); };
   $('goalSel').onchange=e=>{ LS.set('ss.goalmin',+e.target.value); renderHome(); };
   $('btnHist').onclick=()=>{ renderHistory(); show('view-history'); };
   renderCatGrid();
