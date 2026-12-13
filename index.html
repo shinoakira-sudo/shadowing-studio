@@ -551,9 +551,13 @@ const isOwn = sc => sc.cat==='user' || sc.cat==='mine';
 function recommend(){
   const list=allScripts(); const now=Date.now(), day=86400000, today=dayKey(now);
   // 0) carry on with what was practised yesterday (or today) until it is settled: spaced repetition of one passage over a few days
-  const recentDays=[...new Set(U.attempts.filter(a=>now-a.at<2.5*day && dayKey(a.at)!==today).map(a=>a.sid))];
-  for(const sid of recentDays){ const sc=list.find(x=>x.id===sid); if(!sc) continue; const st=statusOf(sid);
-    if(st==='review'||st==='almost') return {sc, why:(st==='almost'?'昨日の続き。もう一度 80 点以上で定着です':'昨日の続き。同じ教材を2〜3日続けると定着します（前回 '+attemptsFor(sid)[0].score+' 点）')};
+  // playback counts as practice: order by the latest day each script was actually voiced (play or record), not by recordings alone
+  const lastDayOf=sid=>{ const t=T.script(sid); const a=attemptsFor(sid)[0]; const d1=t.last||''; const d2=a?dayKey(a.at):''; return d1>d2?d1:d2; };
+  const sm=T.data().scripts||{}; const cand=[...new Set(Object.keys(sm).concat(U.attempts.map(a=>a.sid)))].map(sid=>({sid,last:lastDayOf(sid)})).filter(x=>x.last && x.last!==today && now-new Date(x.last+'T00:00:00').getTime()<2.5*day).sort((a,b)=>b.last.localeCompare(a.last));
+  const recentDays=cand.map(x=>x.sid);
+  for(const sid of recentDays){ const sc=list.find(x=>x.id===sid); if(!sc) continue; const st=statusOf(sid); const g=settleGap(sid);
+    if(!g.done) return {sc, why:'昨日の続き。'+g.label+'（同じ教材を数日続けると定着します）'};
+    if(st==='review'||st==='almost') return {sc, why:(st==='almost'?'昨日の続き。もう一度 80 点以上で定着です':'昨日の続き。定着済み。録音して前回 '+attemptsFor(sid)[0].score+' 点を超えましょう')};
     if(isOwn(sc)){ const g=ownStage(sid); if(g===2&&!attemptsFor(sid).some(x=>x.speed>=1.2&&now-x.at<day)) return {sc, why:'昨日の続き。定着したので速度 1.2× で', speed:1.2}; if(g===3&&!attemptsFor(sid).some(x=>x.blind&&now-x.at<day)) return {sc, why:'昨日の続き。1.2× もできたので、スクリプトを隠して', speed:1.2, blind:true}; } }
   // 1) 要復習 whose last attempt is at least a day old (sleep on it, then retry)
   const due=list.filter(sc=>statusOf(sc.id)==='review' && now-attemptsFor(sc.id)[0].at>=day).sort((a,b)=>attemptsFor(a.id)[0].score-attemptsFor(b.id)[0].score);
@@ -573,8 +577,11 @@ function recommend(){
   if(week.length) return {sc:week[0], why:'定着から1週間。1回おさらいして、覚えているか確認します'};
   const month=settled.filter(sc=>now-attemptsFor(sc.id)[0].at>=30*day);
   if(month.length) return {sc:month[0], why:'1か月ぶりの確認。80 点を割っていたら2〜3日続けます'};
-  // 5) 未着手: prefer the level the learner is doing well at, then next level up
-  const fresh=list.filter(sc=>statusOf(sc.id)==='new' && sc.cat!=='user');
+  // 4b) practised (played or recorded) but not yet settled, latest first
+  const nearly=list.map(sc=>({sc,g:settleGap(sc.id),last:lastDayOf(sc.id)})).filter(x=>x.last && !x.g.done && (x.g.min>=0.5||attemptsFor(x.sc.id).length)).sort((a,b)=>b.last.localeCompare(a.last));
+  if(nearly.length && nearly[0].last!==today) return {sc:nearly[0].sc, why:'前回の続き。'+nearly[0].g.label};
+  // 5) 未着手 (never played or recorded): prefer the level the learner is doing well at, then next level up
+  const fresh=list.filter(sc=>statusOf(sc.id)==='new' && sc.cat!=='user' && T.script(sc.id).secs<20);
   if(fresh.length){ const recent=U.attempts.slice(0,10); const avg=recent.length?recent.reduce((n,a)=>n+a.score,0)/recent.length:0;
     const pref= avg>=85?'TOEIC 860':avg>=70?'TOEIC 730':'TOEIC 600'; const pick=fresh.find(sc=>sc.level===pref)||fresh[0]; return {sc:pick, why:'未着手の教材。'+pick.level+' レベル'}; }
   // 6) everything attempted: weakest average
