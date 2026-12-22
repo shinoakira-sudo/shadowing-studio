@@ -32,7 +32,7 @@ const escRaw = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 // Initialisms (AI, US, G20, CEO, KPI, Q3 …) must be spelled letter by letter: Neural2 voices otherwise read "AI" as /aɪ/.
 // Common acronyms that are pronounced as words stay as they are.
 const WORD_ACRONYMS = new Set(["NASA","NATO","UNESCO","OPEC","FIFA","ASAP","SIM","PIN","RAM","ROM","LED","GIF","JPEG","PDF","NAFTA","OK","TOEIC","IKEA","SWOT","SaaS","PaaS","LASER","SCUBA","RADAR"]);
-const spellInitialisms = (s: string) => s.replace(/\b([A-Z][A-Z0-9]{1,3})(?=['’]?s?\b)/g, (m, g) => (WORD_ACRONYMS.has(g) || !/[A-Z]/.test(g) || /^[0-9]+$/.test(g) || g === "I") ? m : `<say-as interpret-as="characters">${g}</say-as>`);
+const spellInitialisms = (s: string) => s.replace(/\b([A-Z][A-Z0-9]{1,3})(?=['’]?s?\b)/g, (m, g) => (WORD_ACRONYMS.has(g) || !/[A-Z]/.test(g) || /^[0-9]+$/.test(g) || g === "I") ? m : (g.match(/[A-Z]+|[0-9]+/g) as string[]).map(t => /^[0-9]+$/.test(t) ? `<say-as interpret-as="cardinal">${t}</say-as>` : `<say-as interpret-as="characters">${t}</say-as>`).join(" "));
 const esc = (s: string) => spellInitialisms(escRaw(s));
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
