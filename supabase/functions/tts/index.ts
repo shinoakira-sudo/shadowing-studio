@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     const path = `user/${row.id}.mp3`;
     const up = await sb.storage.from("shadowing-audio").upload(path, bytes, { contentType: "audio/mpeg", upsert: true, cacheControl: "31536000" });
     if (up.error) return json({ id: row.id, error: "upload: " + up.error.message }, 502);
-    const url = sb.storage.from("shadowing-audio").getPublicUrl(path).data.publicUrl;
+    const url = sb.storage.from("shadowing-audio").getPublicUrl(path).data.publicUrl + "?v=" + Date.now(); // cache-buster: regenerated audio must not be served from the browser cache
     const { error } = await sb.from("shadowing_audio").upsert({ id: row.id, voice: v.name, accent: v.accent, gender, url, timeline: { segs, dur }, chars: sentences.join("").length, updated_at: new Date().toISOString() });
     return json({ id: row.id, voice: v.name, dur, error: error?.message });
   }
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
     const path = `v2/${sc.id}.mp3`;
     const up = await sb.storage.from("shadowing-audio").upload(path, bytes, { contentType: "audio/mpeg", upsert: true, cacheControl: "31536000" });
     if (up.error) { results[sc.id] = "upload: " + up.error.message; continue; }
-    const url = sb.storage.from("shadowing-audio").getPublicUrl(path).data.publicUrl;
+    const url = sb.storage.from("shadowing-audio").getPublicUrl(path).data.publicUrl + "?v=" + Date.now(); // cache-buster: regenerated audio must not be served from the browser cache
     const chars = sc.s.reduce((n, p) => n + p[0].length, 0);
     const { error } = await sb.from("shadowing_audio").upsert({ id: sc.id, voice: v.name, accent: v.accent, gender: sc.voice === "m" ? "m" : "f", url, timeline: { segs, dur }, chars, updated_at: new Date().toISOString() });
     results[sc.id] = error ? "db: " + error.message : `ok ${v.name} ${dur.toFixed(1)}s`;
