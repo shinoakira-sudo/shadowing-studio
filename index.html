@@ -532,6 +532,9 @@ async function loadTime(){ if(!U.cur||inClaude) return; try{ const since=new Dat
   try{ const rows=await sb(`shadowing_practice_scripts?select=script_id,day,seconds&user_id=eq.${U.cur}`); const d=T.data(); d.scripts=d.scripts||{}; d.spending=d.spending||{}; rows.forEach(r=>{ const m=d.scripts[r.script_id]=d.scripts[r.script_id]||{}; m[r.day]=Math.max(m[r.day]||0, r.seconds+((d.spending[r.script_id]||{})[r.day]||0)); }); T.save(d); }catch(e){} }
 const SETTLE_DAYS=3, SETTLE_MIN=10;
 function settleGap(sid){ const t=T.script(sid); const days=Math.max(t.days, new Set(attemptsFor(sid).map(x=>dayKey(x.at))).size); const min=t.secs/60; const needDays=Math.max(0,SETTLE_DAYS-days), needMin=Math.max(0,SETTLE_MIN-min); const done=needDays===0&&needMin===0; const parts=[]; if(needDays>0) parts.push(`あと${needDays}日`); if(needMin>0) parts.push(`あと${Math.ceil(needMin)}分`); return {days,min,needDays,needMin,done,label:done?'定着':'定着まで '+parts.join('・')}; }
+// Device voices read "AI" as /aɪ/: spell 2–4 letter initialisms with dots (A.I., C.E.O.) unless they are said as words.
+const TTS_WORD_ACRONYMS=new Set(['NASA','NATO','OPEC','FIFA','ASAP','SIM','PIN','RAM','ROM','LED','GIF','PDF','OK','IKEA','SWOT']);
+function ttsSpell(t){ return t.replace(/\b([A-Z][A-Z0-9]{1,3})(?=['’]?s?\b)/g,(m,g)=>(TTS_WORD_ACRONYMS.has(g)||/^[0-9]+$/.test(g)||g==='I')?m:g.match(/[A-Z]|[0-9]+/g).join('.')+'.'); }
 function fmtMin(sec){ return sec<60?'1分未満':Math.round(sec/60)+'分'; }
 function scriptRecord(sid){ const t=T.script(sid), a=attemptsFor(sid); if(!t.secs&&!a.length) return null;
   const lastDay=t.last||(a.length?dayKey(a[0].at):null); const ago=lastDay?Math.round((Date.now()-new Date(lastDay+'T00:00:00').getTime())/86400000):null;
@@ -1168,7 +1171,7 @@ function playTTSFrom(i, single, my){
       return;
     }
     S.idx=k; highlightSent(k);
-    const u=new SpeechSynthesisUtterance(sents[k][0]); if(voice) u.voice=voice; u.lang='en-US'; u.rate=S.speed; u.pitch=1;
+    const u=new SpeechSynthesisUtterance(ttsSpell(sents[k][0])); if(voice) u.voice=voice; u.lang='en-US'; u.rate=S.speed; u.pitch=1;
     const spans=[...$('script').querySelectorAll(`.sent[data-i="${k}"] .w`)];
     u.onboundary=ev=>{ if(my!==seq||ev.name!=='word') return; let hi=-1; spans.forEach((s,x)=>{ if(+s.dataset.o<=ev.charIndex) hi=x; }); if(hi>=0) markWord(k, hi); };
     u.onend=()=>{ if(my!==seq) return; clearWords();
