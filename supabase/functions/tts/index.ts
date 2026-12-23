@@ -29,11 +29,31 @@ const VOICES: Record<string, { name: string; lang: string; accent: string }[]> =
 };
 const GAP_MS = 350;
 const escRaw = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-// Initialisms (AI, US, G20, CEO, KPI, Q3 …) must be spelled letter by letter: Neural2 voices otherwise read "AI" as /aɪ/.
+// Initialisms (US, G20, CEO, KPI, Q3 …) are spelled letter by letter; digits inside them are read as numbers (G20 → "G twenty").
 // Common acronyms that are pronounced as words stay as they are.
 const WORD_ACRONYMS = new Set(["NASA","NATO","UNESCO","OPEC","FIFA","ASAP","SIM","PIN","RAM","ROM","LED","GIF","JPEG","PDF","NAFTA","OK","TOEIC","IKEA","SWOT","SaaS","PaaS","LASER","SCUBA","RADAR"]);
-const spellInitialisms = (s: string) => s.replace(/\b([A-Z][A-Z0-9]{1,3})(?=['’]?s?\b)/g, (m, g) => (WORD_ACRONYMS.has(g) || !/[A-Z]/.test(g) || /^[0-9]+$/.test(g) || g === "I") ? m : (g.match(/[A-Z]+|[0-9]+/g) as string[]).map(t => /^[0-9]+$/.test(t) ? `<say-as interpret-as="cardinal">${t}</say-as>` : `<say-as interpret-as="characters">${t}</say-as>`).join(" "));
-const esc = (s: string) => spellInitialisms(escRaw(s));
+// Initialisms made only of vowel letters (AI, IA, EA, IO …) have no consonant between the letter names, and the Neural2 voices
+// squeeze them towards one syllable mid-sentence even with say-as "characters" — which changes nothing for these voices; the audio is
+// byte-identical to plain "AI". Measured 2026-12-24 over the 12 voices: "…and that AI could…" 186–270 ms and "Ten years ago, AI wasn't…"
+// 160–271 ms, against 130–220 ms for the word "eye". They are therefore given as explicit phonemes, slightly slowed
+// (UK/AU voices speak faster than the US ones); the same contexts then measure about 300–460 ms.
+const VOWEL_NAMES: Record<string, Record<string, string>> = {
+  US: { A: "eɪ", E: "iː", I: "aɪ", O: "oʊ" },
+  UK: { A: "eɪ", E: "iː", I: "aɪ", O: "əʊ" },
+  AU: { A: "eɪ", E: "iː", I: "aɪ", O: "əʊ" },
+};
+const VOWEL_RATE: Record<string, string> = { US: "90%", UK: "80%", AU: "80%" };
+const vowelInitialism = (g: string, accent: string) => {
+  const names = VOWEL_NAMES[accent] ?? VOWEL_NAMES.US;
+  const ph = [...g].map((c, i) => (i === g.length - 1 ? "ˈ" : "ˌ") + names[c]).join("");
+  return `<prosody rate="${VOWEL_RATE[accent] ?? "85%"}"><phoneme alphabet="ipa" ph="${ph}">${g}</phoneme></prosody>`;
+};
+const spellInitialisms = (s: string, accent: string) => s.replace(/\b([A-Z][A-Z0-9]{1,3})(?=['’]?s?\b)/g, (m, g) => {
+  if (WORD_ACRONYMS.has(g) || !/[A-Z]/.test(g) || /^[0-9]+$/.test(g) || g === "I") return m;
+  if (/^[AEIO]+$/.test(g)) return vowelInitialism(g, accent);
+  return (g.match(/[A-Z]+|[0-9]+/g) as string[]).map(t => /^[0-9]+$/.test(t) ? `<say-as interpret-as="cardinal">${t}</say-as>` : `<say-as interpret-as="characters">${t}</say-as>`).join(" ");
+});
+const esc = (s: string, accent: string) => spellInitialisms(escRaw(s), accent);
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
 Deno.serve(async (req: Request) => {
@@ -56,7 +76,7 @@ Deno.serve(async (req: Request) => {
     const sentences: string[] = row.sentences.map(String);
     const h = [...row.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
     const gender = h % 2 ? "m" : "f", roster = VOICES[gender], v = roster[Math.floor(h / 2) % roster.length];
-    const ssml = "<speak>" + sentences.map((t, i) => `<mark name="s${i}"/>${esc(t)}<mark name="e${i}"/>` + (i < sentences.length - 1 ? `<break time="${GAP_MS}ms"/>` : "")).join("") + "</speak>";
+    const ssml = "<speak>" + sentences.map((t, i) => `<mark name="s${i}"/>${esc(t, v.accent)}<mark name="e${i}"/>` + (i < sentences.length - 1 ? `<break time="${GAP_MS}ms"/>` : "")).join("") + "</speak>";
     const r = await fetch("https://texttospeech.googleapis.com/v1beta1/text:synthesize", {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ input: { ssml }, voice: { languageCode: v.lang, name: v.name }, audioConfig: { audioEncoding: "MP3", speakingRate: 1.0, sampleRateHertz: 24000 }, enableTimePointing: ["SSML_MARK"] }),
@@ -87,7 +107,7 @@ Deno.serve(async (req: Request) => {
     const idx = all.findIndex(x => x.id === sc.id);
     const roster = VOICES[sc.voice === "m" ? "m" : "f"];
     const v = roster[idx % roster.length];
-    const ssml = "<speak>" + sc.s.map((p, i) => `<mark name="s${i}"/>${esc(p[0])}<mark name="e${i}"/>` + (i < sc.s.length - 1 ? `<break time="${GAP_MS}ms"/>` : "")).join("") + "</speak>";
+    const ssml = "<speak>" + sc.s.map((p, i) => `<mark name="s${i}"/>${esc(p[0], v.accent)}<mark name="e${i}"/>` + (i < sc.s.length - 1 ? `<break time="${GAP_MS}ms"/>` : "")).join("") + "</speak>";
     const r = await fetch("https://texttospeech.googleapis.com/v1beta1/text:synthesize", {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({ input: { ssml }, voice: { languageCode: v.lang, name: v.name }, audioConfig: { audioEncoding: "MP3", speakingRate: 1.0, sampleRateHertz: 24000 }, enableTimePointing: ["SSML_MARK"] }),
