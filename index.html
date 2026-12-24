@@ -15,7 +15,7 @@
 /* Layout: one-column phone app (max 560px). Visual family shared with the drill apps: sky-blue ground, navy ink, sun-yellow accent, chunky cards with a 4px "press" shadow, round gothic type. English script set in a readable serif. */
 :root{
   --bg:#E3F4FC; --surface:#FFFFFF; --surface2:#EEF7FC; --fg:#1B3A5C; --ink:#1B3A5C; --muted:#5F7C99; --line:#BEDCEE; --line2:#D6ECF7;
-  --accent:#1B8ED8; --accent-dark:#136DA9; --accent-fg:#FFFFFF; --accent-soft:#D4EAF9;
+  --accent:#1B8ED8; --accent-dark:#136DA9; --accent-fg:#FFFFFF; --accent-soft:#D4EAF9; --going:#9B87E0; --going-soft:#E9E3FA; --going-dark:#5A45A8;
   --sun:#FFC53D; --sun-dark:#D99E12; --sun-ink:#1B3A5C;
   --good:#22B573; --good-dark:#189A5E; --good-soft:#DDF6E8; --warn:#D99E12; --warn-soft:#FFF1D6;
   --miss:#EE5A47; --miss-dark:#C9402F; --miss-soft:#FDE5E0;
@@ -27,14 +27,14 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0E2438; --surface:#163650; --surface2:#1F4560; --fg:#EAF4FB; --ink:#EAF4FB; --muted:#9EBBD3; --line:#2B5675; --line2:#1F4560;
-  --accent:#4FB4F0; --accent-dark:#2A86C4; --accent-fg:#06202F; --accent-soft:#1E4B6C;
+  --accent:#4FB4F0; --accent-dark:#2A86C4; --accent-fg:#06202F; --accent-soft:#1E4B6C; --going:#9B87E0; --going-soft:#3A3466; --going-dark:#D5CCFA;
   --sun:#FFD166; --sun-dark:#C99A2E; --sun-ink:#1B3A5C;
   --good:#3ED48A; --good-dark:#22A96A; --good-soft:#17402F; --warn:#F0B35A; --warn-soft:#3E2E12;
   --miss:#FF7B68; --miss-dark:#D9503E; --miss-soft:#4A2521;
   --hl:#5A4B12; --hl-fg:#FFE9A8; --rec:#FF7B68; --shadow:0 2px 0 var(--line); --press:0 4px 0 #0E2438; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#0E2438; --surface:#163650; --surface2:#1F4560; --fg:#EAF4FB; --ink:#EAF4FB; --muted:#9EBBD3; --line:#2B5675; --line2:#1F4560;
-  --accent:#4FB4F0; --accent-dark:#2A86C4; --accent-fg:#06202F; --accent-soft:#1E4B6C;
+  --accent:#4FB4F0; --accent-dark:#2A86C4; --accent-fg:#06202F; --accent-soft:#1E4B6C; --going:#9B87E0; --going-soft:#3A3466; --going-dark:#D5CCFA;
   --sun:#FFD166; --sun-dark:#C99A2E; --sun-ink:#1B3A5C;
   --good:#3ED48A; --good-dark:#22A96A; --good-soft:#17402F; --warn:#F0B35A; --warn-soft:#3E2E12;
   --miss:#FF7B68; --miss-dark:#D9503E; --miss-soft:#4A2521;
@@ -119,12 +119,14 @@ h1,h2,h3{margin:0;font-family:var(--font-ui);text-wrap:balance;font-weight:900}
 .card .m{color:var(--muted);font-size:12.5px;display:flex;gap:8px;flex-wrap:wrap;font-weight:700}
 .card .score{grid-row:1/3;font-family:var(--font-ui);font-weight:900;font-size:24px;font-variant-numeric:tabular-nums;text-align:right;color:var(--accent)}
 .card .score small{display:block;font-size:11px;color:var(--muted);font-weight:700}
-.card .score.none{color:var(--muted);font-size:13px;font-weight:700}
+.card .score.none{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.card .score.going{color:var(--going-dark);font-size:14px;font-weight:900;white-space:nowrap}
 .card.ucard{grid-template-columns:auto 1fr;align-items:center}
 .card.hcard .m span{font-variant-numeric:tabular-nums}
 .pill{display:inline-block;font-family:var(--font-ui);font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px;background:var(--surface2);color:var(--fg)}
 .pill.lv{background:var(--accent-soft);color:var(--accent-dark)}
 .pill.st-new{background:var(--surface2);color:var(--muted)}
+.pill.st-going{background:var(--going-soft);color:var(--going-dark)}
 .pill.st-review{background:var(--miss-soft);color:var(--miss-dark)}
 .pill.st-almost{background:var(--warn-soft);color:var(--sun-dark)}
 .pill.st-done{background:var(--good-soft);color:var(--good-dark)}
@@ -146,10 +148,10 @@ h1,h2,h3{margin:0;font-family:var(--font-ui);text-wrap:balance;font-weight:900}
 .cattile .desc{font-size:12px;color:var(--muted);line-height:1.5;font-weight:700}
 .cattile .prog{height:10px;border-radius:8px;background:var(--line2);overflow:hidden;display:flex;margin-top:2px}
 .cattile .prog i{display:block;height:100%}
-.cattile .prog .d{background:var(--accent)}.cattile .prog .a{background:#8ED1FC}.cattile .prog .r{background:var(--miss)}
+.cattile .prog .d{background:var(--accent)}.cattile .prog .a{background:#8ED1FC}.cattile .prog .r{background:var(--miss)}.cattile .prog .g{background:var(--going)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:var(--muted);font-weight:700}
 .legend li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--line2)}
-.legend .l-d::before{background:var(--accent)}.legend .l-a::before{background:#8ED1FC}.legend .l-r::before{background:var(--miss)}
+.legend .l-d::before{background:var(--accent)}.legend .l-a::before{background:#8ED1FC}.legend .l-r::before{background:var(--miss)}.legend .l-g::before{background:var(--going)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tg{font-size:12.5px;font-weight:900;padding:6px 12px;border-radius:999px;border:2px solid var(--line2);background:var(--surface);color:var(--muted)}
 .tg[aria-pressed="true"]{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
@@ -340,7 +342,7 @@ textarea{min-height:150px;font-family:var(--font-script);font-size:16px;line-hei
     <div class="today" id="today"></div>
     <div class="eyebrow" style="margin-top:20px">テーマから選ぶ</div>
     <div class="catgrid" id="catGrid"></div>
-    <ul class="legend"><li class="l-d">定着（80点以上を2回連続）</li><li class="l-a">あと1回</li><li class="l-r">要復習</li><li>未着手</li></ul>
+    <ul class="legend"><li class="l-d">定着（80点以上を2回連続）</li><li class="l-a">あと1回</li><li class="l-r">要復習</li><li class="l-g">練習中（聴いた・録音はまだ）</li><li>未着手</li></ul>
     <button class="addbtn" id="goAdd">＋ テキストから教材を登録</button>
     <div class="prefs"><button class="switch" id="btnSound" role="switch" aria-checked="true"><span class="knob"></span><span>効果音</span></button><span class="note" style="margin:0">端末の消音設定が優先されます</span></div>
     <p class="note">付属教材は事前生成した音声（ニューラルTTS）をクラウドから再生します。自作教材は端末の音声合成（TTS）を使います。録音した声は Gemini が聞いて、発音・イントネーション・流暢さを評価します。イヤホン推奨。マイクが使えない環境ではサンプル評価が表示されます。</p>
@@ -509,8 +511,10 @@ async function saveAttempt(ev,g){
 }
 const attemptsFor = sid => U.attempts.filter(a=>a.sid===sid);   // newest first
 // Mastery is decided only by attempts scored with evaluator v2 (v1 let skipped / misread words pass as correct, so its scores ran high).
-function statusOf(sid){ const all=attemptsFor(sid); if(!all.length) return 'new'; const a=all.filter(x=>(x.v||1)>=2); if(a.length>=2 && a[0].score>=80 && a[1].score>=80) return 'done'; if(a.length && a[0].score>=80) return 'almost'; return 'review'; }
-const ST_LABEL={new:'未着手',review:'要復習',almost:'あと1回で定着',done:'定着'};
+// A passage that was played for 20 s or more but never recorded is "going" (練習中), not "new": listening is practice too.
+const HEARD_SECS=20;
+function statusOf(sid){ const all=attemptsFor(sid); if(!all.length) return T.script(sid).secs>=HEARD_SECS?'going':'new'; const a=all.filter(x=>(x.v||1)>=2); if(a.length>=2 && a[0].score>=80 && a[1].score>=80) return 'done'; if(a.length && a[0].score>=80) return 'almost'; return 'review'; }
+const ST_LABEL={new:'未着手',going:'練習中',review:'要復習',almost:'あと1回で定着',done:'定着'};
 const dayKey = t => { const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 /* ---------- Practice time: seconds of model playback + recording, per local day ---------- */
 const T = { key(){ return 'ss.time.'+(U.cur||'anon'); }, data(){ return LS.get(this.key(),{days:{},pending:{}}); }, save(d){ LS.set(this.key(),d); },
@@ -584,7 +588,7 @@ function recommend(){
   const nearly=list.map(sc=>({sc,g:settleGap(sc.id),last:lastDayOf(sc.id)})).filter(x=>x.last && !x.g.done && (x.g.min>=0.5||attemptsFor(x.sc.id).length)).sort((a,b)=>b.last.localeCompare(a.last));
   if(nearly.length && nearly[0].last!==today) return {sc:nearly[0].sc, why:'前回の続き。'+nearly[0].g.label};
   // 5) 未着手 (never played or recorded): prefer the level the learner is doing well at, then next level up
-  const fresh=list.filter(sc=>statusOf(sc.id)==='new' && sc.cat!=='user' && T.script(sc.id).secs<20);
+  const fresh=list.filter(sc=>statusOf(sc.id)==='new' && sc.cat!=='user');
   if(fresh.length){ const recent=U.attempts.slice(0,10); const avg=recent.length?recent.reduce((n,a)=>n+a.score,0)/recent.length:0;
     const pref= avg>=85?'TOEIC 860':avg>=70?'TOEIC 730':'TOEIC 600'; const pick=fresh.find(sc=>sc.level===pref)||fresh[0]; return {sc:pick, why:'未着手の教材。'+pick.level+' レベル'}; }
   // 6) everything attempted: weakest average
@@ -655,23 +659,23 @@ function renderHome(){
   $('today').querySelector('.dots').onclick=()=>{ renderHistory(); show('view-history'); };
   renderCatGrid();
 }
-function catStats(code){ const list=allScripts().filter(sc=>sc.cat===code); const st=list.map(sc=>statusOf(sc.id)); return {n:list.length, done:st.filter(x=>x==='done').length, almost:st.filter(x=>x==='almost').length, review:st.filter(x=>x==='review').length}; }
+function catStats(code){ const list=allScripts().filter(sc=>sc.cat===code); const st=list.map(sc=>statusOf(sc.id)); return {n:list.length, done:st.filter(x=>x==='done').length, almost:st.filter(x=>x==='almost').length, review:st.filter(x=>x==='review').length, going:st.filter(x=>x==='going').length}; }
 function renderCatGrid(){
   const g=$('catGrid'); g.innerHTML='';
   CATS.forEach(([code,name])=>{ const st=catStats(code); if(!st.n && code!=='user') return; if(!st.n && code==='user') return;
     const b=document.createElement('button'); b.className='cattile'; const meta=CAT_META[code]||['📄',''];
     b.innerHTML=`<div class="ic">${meta[0]}</div><div class="main"><div class="head"><span class="t">${esc(name)}</span><span class="cnt">${st.done}/${st.n} 定着</span></div><div class="desc">${esc(meta[1])}</div>
-      <div class="prog"><i class="d" style="width:${100*st.done/st.n}%"></i><i class="a" style="width:${100*st.almost/st.n}%"></i><i class="r" style="width:${100*st.review/st.n}%"></i></div></div>`;
+      <div class="prog"><i class="d" style="width:${100*st.done/st.n}%"></i><i class="a" style="width:${100*st.almost/st.n}%"></i><i class="r" style="width:${100*st.review/st.n}%"></i><i class="g" style="width:${100*st.going/st.n}%"></i></div></div>`;
     b.onclick=()=>openCategory(code); g.appendChild(b); });
 }
 function openCategory(code){ F.cat=code; LS.set('ss.f.cat',code); const meta=CAT_META[code]||['',''];
   $('catTitle').textContent=(meta[0]?meta[0]+' ':'')+CAT_NAME[code]; const st=catStats(code);
-  $('catDesc').textContent=`${meta[1]}　｜ ${st.n}本・定着 ${st.done}・あと1回 ${st.almost}・要復習 ${st.review}`;
+  $('catDesc').textContent=`${meta[1]}　｜ ${st.n}本・定着 ${st.done}・あと1回 ${st.almost}・要復習 ${st.review}${st.going?'・練習中 '+st.going:''}`;
   $('goAdd2').hidden = code!=='user';
   renderCatFilters(); show('view-category'); }
 function renderCatFilters(){
   $('lvChips').innerHTML=['all','TOEIC 600','TOEIC 730','TOEIC 860'].map(l=>chip(l==='all'?'全レベル':l,F.lv===l,`data-f="lv" data-v="${l}"`)).join('');
-  $('stChips').innerHTML=['all','new','review','almost','done'].map(st=>chip(st==='all'?'全状態':ST_LABEL[st],F.st===st,`data-f="st" data-v="${st}"`)).join('');
+  $('stChips').innerHTML=['all','new','going','review','almost','done'].map(st=>chip(st==='all'?'全状態':ST_LABEL[st],F.st===st,`data-f="st" data-v="${st}"`)).join('');
   renderLib();
 }
 ['lvChips','stChips'].forEach(id=>$(id).onclick=e=>{ const b=e.target.closest('button'); if(!b) return; F[b.dataset.f]=b.dataset.v; LS.set('ss.f.'+b.dataset.f,b.dataset.v); renderCatFilters(); });
@@ -683,7 +687,7 @@ function renderLib(){
     const words = sc.s.reduce((n,p)=>n+wordCount(p[0]),0); const a=attemptsFor(sc.id); const st=statusOf(sc.id);
     const b=document.createElement('button'); b.className='card';
     b.innerHTML=`<div class="t">${esc(sc.title)}</div>
-      <div class="score ${a.length?'':'none'}">${a.length?`${a[0].score}<small>前回 / ${a.length}回</small>`:'未挑戦'}</div>
+      <div class="score ${a.length?'':st==='going'?'going':'none'}">${a.length?`${a[0].score}<small>前回 / ${a.length}回</small>`:st==='going'?'練習中<small>録音はまだ</small>':'未挑戦'}</div>
       <div class="m"><span class="pill lv">${esc(sc.level)}</span><span class="pill">${esc(sc.type||CAT_NAME[sc.cat]||'')}</span><span class="pill st-${st}">${ST_LABEL[st]}</span><span>${voiceLabel(sc)}</span><span>${words}語</span>${(()=>{ const r=scriptRecord(sc.id); return r?`<span class="pill" style="background:var(--accent-soft);color:var(--accent-dark)">⏱ ${r.min}・${r.days}日${r.ago===0?'・今日':r.ago===1?'・昨日':r.ago!=null?`・${r.ago}日前`:''}</span><span class="pill" style="${settleGap(sc.id).done?'background:#dff3e6;color:var(--good)':''}">${settleGap(sc.id).done?'✓ 定着':settleGap(sc.id).label}</span>`:''; })()}</div>`;
     b.onclick=()=>openPractice(sc.id);
     lib.appendChild(b);
