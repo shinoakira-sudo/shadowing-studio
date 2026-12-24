@@ -85,7 +85,19 @@ h1,h2,h3{margin:0;font-family:var(--font-ui);text-wrap:balance;font-weight:900}
 .dot{flex:1;height:10px;border-radius:999px;background:var(--line2);min-height:6px}
 .dot.on{background:var(--accent)}
 .dot.goal{background:var(--good)}
-.effort .hero{margin-top:6px}.dayrow .items{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin:2px 0 6px}.dayitem{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;border:0;background:var(--line2);border-radius:10px;padding:6px 10px;font:inherit;color:var(--fg);cursor:pointer}.dayrow .dayitem .t{grid-area:auto;font-weight:800;font-size:13px;white-space:normal;color:var(--fg)}.dayrow .dayitem .v{grid-area:auto;text-align:right}.dayitem .v{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}.dayitem .g{grid-column:1/-1;font-size:11px;font-weight:800;color:var(--accent-dark)}.dayitem .g.ok{color:var(--good)}.effort .hero2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.mcal{margin-top:8px}.mcal .mh,.mcal .mr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mcal .mh span{font-size:10px;font-weight:900;color:var(--muted);text-align:center}.mcal .mr{margin-top:4px}.mcal .mc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;border-radius:8px;background:var(--line2);font-size:12px;font-weight:900;color:var(--muted)}.mcal .mc i{font-style:normal;font-size:9px;font-weight:700;opacity:.85}.mcal .mc.l-2{background:transparent}.mcal .mc.l-1{opacity:.45}.mcal .mc.l2,.mcal .mc.l3,.mcal .mc.l4{color:#fff}.mcal .mc.today{outline:2px solid var(--sun);outline-offset:-1px}.effort .big{font-family:var(--font-ui);font-size:40px;font-weight:900;color:var(--fg);line-height:1.1}.effort .big small{font-size:16px;margin:0 6px 0 2px;color:var(--muted)}.effort .sub{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.effort .hero{margin-top:6px}
+.retell{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.rtbox{max-width:560px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}
+.rtbox .big{font-family:var(--font-ui);font-weight:900;font-size:64px;line-height:1;text-align:center;letter-spacing:.02em}
+.rtbox .big.warn{color:var(--warn)}
+.rtbox .meter{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}.rtbox .meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+.rtbox .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rtbox .seg{display:inline-flex;border:2px solid var(--line2);border-radius:12px;overflow:hidden}.rtbox .seg button{border:0;background:transparent;font:inherit;font-weight:800;padding:8px 14px;color:var(--muted);cursor:pointer}.rtbox .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.rtstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rtstats .stat .num{font-size:24px}
+.rthits{display:grid;gap:6px}.rthit{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--line2)}
+.rthit .m{font-weight:900;font-size:16px;line-height:1.2}.rthit.ok .m{color:var(--good)}.rthit.miss{background:#fdeeea}.rthit.miss .m{color:var(--warn)}
+.rthit .e{font-weight:800;font-size:14px}.rthit .j{font-size:12px;color:var(--muted);margin-top:2px}
+.rtbox .transcript{font-size:13px;line-height:1.6;color:var(--muted);background:var(--line2);border-radius:10px;padding:10px}.dayrow .items{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin:2px 0 6px}.dayitem{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;border:0;background:var(--line2);border-radius:10px;padding:6px 10px;font:inherit;color:var(--fg);cursor:pointer}.dayrow .dayitem .t{grid-area:auto;font-weight:800;font-size:13px;white-space:normal;color:var(--fg)}.dayrow .dayitem .v{grid-area:auto;text-align:right}.dayitem .v{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}.dayitem .g{grid-column:1/-1;font-size:11px;font-weight:800;color:var(--accent-dark)}.dayitem .g.ok{color:var(--good)}.effort .hero2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.mcal{margin-top:8px}.mcal .mh,.mcal .mr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mcal .mh span{font-size:10px;font-weight:900;color:var(--muted);text-align:center}.mcal .mr{margin-top:4px}.mcal .mc{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;border-radius:8px;background:var(--line2);font-size:12px;font-weight:900;color:var(--muted)}.mcal .mc i{font-style:normal;font-size:9px;font-weight:700;opacity:.85}.mcal .mc.l-2{background:transparent}.mcal .mc.l-1{opacity:.45}.mcal .mc.l2,.mcal .mc.l3,.mcal .mc.l4{color:#fff}.mcal .mc.today{outline:2px solid var(--sun);outline-offset:-1px}.effort .big{font-family:var(--font-ui);font-size:40px;font-weight:900;color:var(--fg);line-height:1.1}.effort .big small{font-size:16px;margin:0 6px 0 2px;color:var(--muted)}.effort .sub{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
 .heat{display:flex;gap:6px;margin-top:8px}.heat .hl{display:grid;grid-template-rows:14px repeat(7,14px);gap:3px;font-size:9px;color:var(--muted);font-weight:900;padding-top:17px}.heat .hl span{height:14px;line-height:14px}
 .heat .hg{display:flex;gap:3px;flex:1}.heat .hc{display:grid;grid-template-rows:14px repeat(7,14px);gap:3px;flex:1}.heat .hm{font-size:9px;color:var(--muted);font-weight:900;white-space:nowrap;line-height:14px}
 .cell{display:block;width:100%;height:14px;border-radius:4px;background:var(--line2)}.cell.l-1{background:transparent}.cell.l0{background:var(--line2)}.cell.l1,.mcal .mc.l1{background:#CFE5F5}.mcal .mc.l2{background:#8FC6EC;color:var(--fg)}.mcal .mc.l3{background:var(--accent)}.mcal .mc.l4{background:var(--good)}.cell.l2{background:#8FC6EC}.cell.l3{background:var(--accent)}.cell.l4{background:var(--good)}.cell.today{outline:2px solid var(--sun);outline-offset:-1px}
@@ -450,7 +462,7 @@ textarea{min-height:150px;font-family:var(--font-script);font-size:16px;line-hei
       <button class="ctl small" id="btnPrev">◀ 前の文</button>
       <button class="ctl" id="btnLoop" aria-label="リピート回数">リピート<br>∞</button>
       <button class="ctl play" id="btnPlay" aria-label="再生">▶</button>
-      <button class="ctl rec" id="btnRec">● 録音</button>
+      <button class="ctl rec" id="btnRec">🗣 言い直す</button>
       <button class="ctl small" id="btnNext">次の文 ▶</button>
     </div>
     <div class="status" id="status"></div>
@@ -474,6 +486,10 @@ textarea{min-height:150px;font-family:var(--font-script);font-size:16px;line-hei
       <button class="btn stop" id="recStop">■ 停止して評価</button>
     </div>
   </div>
+</div>
+
+<div class="retell" id="retell" hidden>
+  <div class="rtbox" id="rtbox"></div>
 </div>
 
 <script src="content.js?v=81303b15"></script>
@@ -564,7 +580,8 @@ function recommend(){
   const recentDays=cand.map(x=>x.sid);
   for(const sid of recentDays){ const sc=list.find(x=>x.id===sid); if(!sc) continue; const st=statusOf(sid); const g=settleGap(sid);
     if(!g.done) return {sc, why:'昨日の続き。'+g.label+'（同じ教材を数日続けると定着します）'};
-    if(st==='review'||st==='almost') return {sc, why:(st==='almost'?'昨日の続き。もう一度 80 点以上で定着です':'昨日の続き。定着済み。録音して前回 '+attemptsFor(sid)[0].score+' 点を超えましょう')};
+    if(!retellLog().some(r=>r.sid===sid)) return {sc, why:'昨日の続き。定着済みなので、音声なしで「言い直す」をやってみましょう', retell:true};
+    if(st==='review'||st==='almost') return {sc, why:'昨日の続き。定着済み。1.2倍で1回、そのあと「言い直す」', speed:1.2, retell:true};
     if(isOwn(sc)){ const g=ownStage(sid); if(g===2&&!attemptsFor(sid).some(x=>x.speed>=1.2&&now-x.at<day)) return {sc, why:'昨日の続き。定着したので速度 1.2× で', speed:1.2}; if(g===3&&!attemptsFor(sid).some(x=>x.blind&&now-x.at<day)) return {sc, why:'昨日の続き。1.2× もできたので、スクリプトを隠して', speed:1.2, blind:true}; } }
   // 1) 要復習 whose last attempt is at least a day old (sleep on it, then retry)
   const due=list.filter(sc=>statusOf(sc.id)==='review' && now-attemptsFor(sc.id)[0].at>=day).sort((a,b)=>attemptsFor(a.id)[0].score-attemptsFor(b.id)[0].score);
@@ -620,7 +637,7 @@ $('userForm').onsubmit=async e=>{ e.preventDefault(); const name=$('uName').valu
   let u={id:'local-'+Date.now(), name, color:newColor, created_at:new Date().toISOString()};
   try{ const rows=await sb('shadowing_users',{method:'POST',body:JSON.stringify({name,color:newColor}),headers:{Prefer:'return=representation'}}); u=rows[0]; U.online=true; }catch(err){ U.online=false; toast('クラウドに接続できないため、この端末だけのユーザーとして追加しました'); }
   U.list.push(u); LS.set('ss.users',U.list); $('uName').value=''; selectUser(u.id); };
-async function selectUser(id){ U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); await loadTime(); renderHome(); }
+async function selectUser(id){ U.cur=id; LS.set('ss.uid',id); U.attempts=LS.get('ss.att.'+id,[]); renderHome(); show('view-library'); await loadAttempts(); await loadTime(); await loadRetells(); renderHome(); }
 $('btnUser').onclick=async()=>{ show('view-users'); renderUsers(); await loadUsers(); renderUsers(); };
 
 /* ---------- Home ---------- */
@@ -651,7 +668,7 @@ function renderHome(){
     ${rec?`<button class="recbtn" id="btnRec1"><span class="eyebrow" style="color:var(--accent-fg);opacity:.85">今日のおすすめ</span><b>${esc(rec.sc.title)}</b><small>${esc(rec.why)}　・　${esc(rec.sc.level)}</small></button>`:''}
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="btnHist">実施履歴を見る</button></div>
     ${U.online?'':'<div class="note" style="margin-top:8px">クラウド未接続：記録は端末に保存し、接続できたときに送信します。</div>'}`;
-  if(rec) $('btnRec1').onclick=()=>{ openPractice(rec.sc.id); if(rec.speed) setSpeed(rec.speed); if(rec.blind&&!S.blind) $('tgBlind').click(); if(rec.blind===undefined&&S.blind) $('tgBlind').click(); };
+  if(rec) $('btnRec1').onclick=()=>{ openPractice(rec.sc.id); if(rec.speed) setSpeed(rec.speed); if(rec.blind&&!S.blind) $('tgBlind').click(); if(rec.blind===undefined&&S.blind) $('tgBlind').click(); if(rec.retell) setTimeout(openRetell,400); };
   $('goalSel').onchange=e=>{ LS.set('ss.goalmin',+e.target.value); renderHome(); };
   $('btnHist').onclick=()=>{ renderHistory(); show('view-history'); };
   $('today').querySelector('.todaygrid').style.cursor='pointer'; $('today').querySelector('.todaygrid').title='タップで日ごとの練習時間を表示';
@@ -758,7 +775,7 @@ function renderHistory(){
     <div class="section" style="margin-bottom:14px"><h2>日ごとの記録（直近30日）</h2><div class="daylog">${rows||'<div class="note">まだ記録がありません。</div>'}</div></div>
     <div class="section" style="margin-bottom:14px"><h2>定着した教材 <span class="note" style="margin:0;font-weight:400">${settled.length} 本</span></h2>
       <div class="note" style="margin:0 0 8px">${SETTLE_DAYS}日以上・合計${SETTLE_MIN}分以上、実際に声に出した教材です。</div>
-      <div class="list" style="margin-top:0">${settled.map(x=>`<button class="card hcard" data-sid="${esc(x.sc.id)}"><div class="t">${esc(x.sc.title)}</div><div class="score" style="font-size:14px">${x.min}<small>分</small> ${x.days}<small>日</small></div></button>`).join('')||'<div class="note">まだありません。同じ教材を3日続けると、ここに並びます。</div>'}</div>
+      <div class="list" style="margin-top:0">${settled.map(x=>`<button class="card hcard" data-sid="${esc(x.sc.id)}"><div class="t">${esc(x.sc.title)}</div><div class="score" style="font-size:14px">${x.min}<small>分</small> ${x.days}<small>日</small>${(n=>n?`<small style="display:block;color:var(--accent-dark)">言い直し ${n}回</small>`:'<small style="display:block;color:var(--muted)">言い直し まだ</small>')(retellLog().filter(r=>r.sid===x.sc.id).length)}</div></button>`).join('')||'<div class="note">まだありません。同じ教材を3日続けると、ここに並びます。</div>'}</div>
       ${nearly.length?`<div class="eyebrow" style="margin:14px 0 6px">もう少しで定着</div><div class="list" style="margin-top:0">${nearly.map(x=>`<button class="card hcard" data-sid="${esc(x.sc.id)}"><div class="t">${esc(x.sc.title)}</div><div class="score" style="font-size:14px;color:var(--muted)">${x.min}<small>分</small> ${x.days}<small>日</small><small style="display:block;color:var(--accent-dark)">${x.g.label}</small></div></button>`).join('')}</div>`:''}
       <details style="margin-top:12px"><summary class="note" style="margin:0;cursor:pointer">評価の履歴を見る（${a.length} 回）</summary>
       ${a.length?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px" aria-label="スコア推移">${[50,80].map(v=>`<line x1="${pad}" y1="${y(v)}" x2="${W-pad}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${W-pad}" y="${y(v)-3}" text-anchor="end" font-size="10" fill="var(--muted)">${v}</text>`).join('')}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${tr.map((t,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(t.score).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}</svg>`:''}
@@ -1198,7 +1215,7 @@ function setStatus(t){ $('status').textContent=t; }
 
 /* ---------- Recording ---------- */
 const R = {micError:null, blob:null, mode:'none', stream:null, rec:null, chunks:[], recog:null, transcript:[], t0:0, timer:null, ctx:null, raf:null, audioUrl:null, pauses:0};
-$('btnRec').onclick=openRecordSheet;
+$('btnRec').onclick=openRetell;
 $('recStart').onclick=startRecording;
 $('recStop').onclick=()=>stopRecording(true);
 $('recCancel').onclick=()=>stopRecording(false);
@@ -1258,6 +1275,109 @@ function stopRecording(evaluate){
   else setTimeout(finish,0);
 }
 
+
+/* ---------- 言い直し (retell): say the settled passage from memory, no audio, no script ----------
+   Research basis: task repetition (same content, repeated / compressed) builds oral fluency and complexity; recording is only used to
+   transcribe, never to grade. Output: which sense-group chunks came out, WPM, fillers; the script is shown after, missed chunks first. */
+const RT = { limit: 120, t0: 0, timer: null, stream: null, rec: null, chunks: [], ctx: null, raf: null, blob: null, running: false, last: null };
+function retellKey(){ return 'ss.retell.'+(U.cur||'anon'); }
+function retellLog(){ return LS.get(retellKey(),[]); }
+function retellUnits(sc){ // chunk strings with glosses; falls back to whole sentences when no chunk data
+  const out=[]; sc.s.forEach((p,i)=>{ const ch=chunksOf(sc,i); if(ch) ch.forEach(x=>out.push({en:x[0], ja:x[1]||''})); else out.push({en:p[0], ja:p[1]||''}); });
+  return out;
+}
+function openRetell(){
+  if(!S.cur) return; stopPlay();
+  const g=settleGap(S.cur.id); const box=$('rtbox'); $('retell').hidden=false; RT.running=false;
+  const prev=retellLog().filter(r=>r.sid===S.cur.id); const last=prev[prev.length-1];
+  box.innerHTML=`<div class="topbar" style="padding:0"><button class="back" id="rtClose" aria-label="閉じる">←</button><h1 style="font-size:18px">言い直す</h1></div>
+    <div class="eyebrow">${esc(S.cur.title)}</div>
+    ${g.done?`<div class="note" style="margin:0">定着済みの教材です。音声もスクリプトも見ずに、同じ内容を自分の言葉で言ってみましょう。内容は変えず、覚えている言い回しはそのまま使ってください。</div>`
+            :`<div class="note" style="margin:0;color:var(--warn)">まだ定着していません（${esc(g.label)}）。先にシャドーイングで定着させてから言い直すほうが効果的です。</div>`}
+    ${last?`<div class="note" style="margin:0">前回：${last.hits}/${last.total} の言い回し・${last.wpm||'-'} WPM・${last.limit===60?'1分版':'2分版'}（${new Date(last.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})}）</div>`:''}
+    <div class="row"><div class="seg" role="group" aria-label="制限時間"><button data-l="120" aria-pressed="${RT.limit===120}">2分（再現）</button><button data-l="60" aria-pressed="${RT.limit===60}">1分（圧縮）</button></div></div>
+    <div class="note" style="margin:0;text-align:center">開始すると、スクリプトは隠れます。終わったら「終了」。時間が来ると自動で止まります。</div>
+    <div class="row"><button class="btn ghost" id="rtCancel">やめる</button><button class="btn" id="rtStart">● 開始</button></div>`;
+  box.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ RT.limit=+b.dataset.l; box.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
+  $('rtClose').onclick=$('rtCancel').onclick=closeRetell;
+  $('rtStart').onclick=startRetell;
+}
+function closeRetell(){ if(RT.running) stopRetell(false); $('retell').hidden=true; }
+async function startRetell(){
+  const box=$('rtbox'); RT.chunks=[]; RT.blob=null; RT.stream=null; RT.rec=null;
+  try{ RT.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}}); }
+  catch(e){ R.micError=e&&e.name?e.name:String(e); toast('マイクが使えません：'+micReason()); return; }
+  box.innerHTML=`<div class="eyebrow" style="text-align:center">言い直し中 — ${esc(S.cur.title)}</div>
+    <div class="big" id="rtClock">${fmtClock(RT.limit)}</div>
+    <div class="meter"><i id="rtMeter"></i></div>
+    <div class="note" style="margin:0;text-align:center">詰まっても止まらず、言えるところから続けてください。</div>
+    <div class="row"><button class="btn ghost" id="rtAbort">やめる</button><button class="btn stop" id="rtStop">■ 終了</button></div>`;
+  $('rtAbort').onclick=()=>stopRetell(false); $('rtStop').onclick=()=>stopRetell(true);
+  try{ RT.rec=new MediaRecorder(RT.stream); RT.rec.ondataavailable=e=>RT.chunks.push(e.data); RT.rec.start(250); }catch(e){ toast('録音を開始できませんでした'); return; }
+  try{ RT.ctx=new (window.AudioContext||window.webkitAudioContext)(); const src=RT.ctx.createMediaStreamSource(RT.stream); const an=RT.ctx.createAnalyser(); an.fftSize=512; src.connect(an); const buf=new Uint8Array(an.fftSize);
+    const tick=()=>{ an.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); const el=$('rtMeter'); if(el) el.style.width=Math.min(100,m*1.6)+'%'; RT.raf=requestAnimationFrame(tick); }; tick(); }catch(e){}
+  SND.go(); RT.running=true; RT.t0=performance.now(); R.mode='record'; R.t0=RT.t0;   // R.t0 lets the practice-time meter count this minute
+  RT.timer=setInterval(()=>{ const left=RT.limit-Math.floor((performance.now()-RT.t0)/1000); const c=$('rtClock'); if(c){ c.textContent=fmtClock(Math.max(0,left)); c.classList.toggle('warn',left<=10); } if(left<=0) stopRetell(true); },250);
+}
+function fmtClock(s){ return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function stopRetell(evaluate){
+  if(!RT.running) return; RT.running=false;
+  const secs=(performance.now()-RT.t0)/1000; clearInterval(RT.timer); cancelAnimationFrame(RT.raf); R.t0=0; R.mode='none';
+  const finish=()=>{
+    if(RT.stream){ RT.stream.getTracks().forEach(t=>t.stop()); RT.stream=null; }
+    if(RT.ctx){ try{RT.ctx.close()}catch(e){} RT.ctx=null; }
+    if(evaluate && RT.blob && secs>=3) renderRetellResult(secs); else { $('retell').hidden=true; if(evaluate) toast('短すぎました（3秒以上話してください）'); }
+  };
+  if(RT.rec&&RT.rec.state!=='inactive'){ RT.rec.onstop=()=>{ try{ RT.blob=new Blob(RT.chunks,{type:RT.rec.mimeType||'audio/webm'}); }catch(e){} setTimeout(finish,300); }; RT.rec.stop(); }
+  else setTimeout(finish,0);
+}
+async function renderRetellResult(secs){
+  const box=$('rtbox'); const sc=S.cur; const units=retellUnits(sc);
+  box.innerHTML=`<div class="topbar" style="padding:0"><button class="back" id="rtClose" aria-label="閉じる">←</button><h1 style="font-size:18px">答え合わせ</h1></div>
+    <div class="eyebrow">${esc(sc.title)}・${Math.round(secs)}秒</div><div class="note" id="rtWait" style="margin:0">文字起こし中…（数秒かかります）</div>`;
+  $('rtClose').onclick=closeRetell;
+  let g=null;
+  try{
+    const ab=await RT.blob.arrayBuffer(); const pcm16=await decodeToMono(ab,16000);
+    const nl=normalizeLevel(pcm16.pcm); const pad=Math.round(0.5*pcm16.sr), padded=new Float32Array(pad+nl.pcm.length); padded.set(nl.pcm,pad);
+    const body=JSON.stringify({mode:'retell', audio:pcmToWavBase64(padded,pcm16.sr), mimeType:'audio/wav', secs:+secs.toFixed(1), chunks:units.map(u=>u.en)});
+    const call=()=>fetch(SB_URL+'/functions/v1/assess',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SB_ANON,'apikey':SB_ANON},body});
+    let res=await call(); if(res.status===503||res.status===546){ await new Promise(r=>setTimeout(r,1500)); res=await call(); }
+    g=await res.json().catch(()=>({error:'HTTP '+res.status})); if(!res.ok||g.error) throw new Error(g.error||res.status);
+  }catch(e){ const w=box.querySelector('#rtWait'); if(w) w.innerHTML=`文字起こしに失敗しました（${esc(String(e&&e.message||e))}）。<br><button class="btn ghost" style="margin-top:8px" onclick="renderRetellResult(${secs})">もう一度</button>`; return; }
+  const hits=units.map((u,i)=>!!(g.hits&&g.hits[i])); const nHit=hits.filter(Boolean).length;
+  const prev=retellLog().filter(r=>r.sid===sc.id && r.limit===RT.limit); const last=prev[prev.length-1];
+  const diff=(last&&last.wpm&&g.wpm)?g.wpm-last.wpm:null;
+  const rec={sid:sc.id, at:Date.now(), secs:+secs.toFixed(1), words:g.words|0, wpm:g.wpm||null, fillers:g.fillers|0, hits:nHit, total:units.length, limit:RT.limit};
+  const log=retellLog(); log.push(rec); LS.set(retellKey(), log.slice(-300)); RT.last=rec;
+  saveRetell(rec, g.transcript||'');
+  const missed=units.map((u,i)=>({u,i})).filter(x=>!hits[x.i]);
+  box.innerHTML=`<div class="topbar" style="padding:0"><button class="back" id="rtClose" aria-label="閉じる">←</button><h1 style="font-size:18px">答え合わせ</h1></div>
+    <div class="eyebrow">${esc(sc.title)}・${RT.limit===60?'1分版':'2分版'}・${Math.round(secs)}秒</div>
+    <div class="rtstats">
+      <div class="stat"><div class="eyebrow">言えた言い回し</div><div class="num">${nHit}<small>/${units.length}</small></div></div>
+      <div class="stat"><div class="eyebrow">速さ</div><div class="num">${g.wpm||'-'}<small>WPM</small></div>${diff!=null?`<div class="note" style="margin:2px 0 0">前回比 ${diff>=0?'+':''}${diff}</div>`:''}</div>
+      <div class="stat"><div class="eyebrow">言い淀み</div><div class="num">${g.fillers|0}<small>回</small></div></div>
+    </div>
+    ${g.speech===false?'<div class="note" style="margin:0;color:var(--warn)">声が録音されていません。マイクの位置を確認してください。</div>':''}
+    ${missed.length?`<div class="eyebrow" style="margin-top:4px">出てこなかった言い回し（明日の復習ポイント）</div><div class="rthits">${missed.map(x=>`<div class="rthit miss"><span class="m">✗</span><div><div class="e">${esc(x.u.en)}</div>${x.u.ja?`<div class="j">${esc(x.u.ja)}</div>`:''}</div></div>`).join('')}</div>`
+                   :'<div class="note" style="margin:0;color:var(--good)">すべての言い回しが出てきました。次は1分版で圧縮してみましょう。</div>'}
+    <details><summary class="eyebrow" style="cursor:pointer">言えた言い回し（${nHit}）</summary><div class="rthits" style="margin-top:8px">${units.map((u,i)=>hits[i]?`<div class="rthit ok"><span class="m">✓</span><div><div class="e">${esc(u.en)}</div></div></div>`:'').join('')}</div></details>
+    <details><summary class="eyebrow" style="cursor:pointer">自分の発話（文字起こし）</summary><div class="transcript" style="margin-top:8px">${esc(g.transcript||'')}</div></details>
+    <div class="row"><button class="btn ghost" id="rtAgain">もう一度${RT.limit===120?'（1分で圧縮）':''}</button><button class="btn" id="rtDone">閉じる</button></div>`;
+  $('rtClose').onclick=$('rtDone').onclick=closeRetell;
+  $('rtAgain').onclick=()=>{ if(RT.limit===120) RT.limit=60; openRetell(); };
+  if(typeof renderRecordPill==='function') renderRecordPill();
+}
+async function saveRetell(rec, transcript){
+  if(inClaude||!U.cur) return;
+  try{ await sb('shadowing_retells',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:U.cur, script_id:rec.sid, at:new Date(rec.at).toISOString(), secs:rec.secs, words:rec.words, wpm:rec.wpm, fillers:rec.fillers, hits:rec.hits, total:rec.total, limit_secs:rec.limit, transcript:transcript.slice(0,4000)})}); }catch(e){}
+}
+async function loadRetells(){
+  if(inClaude||!U.cur) return;
+  try{ const rows=await sb(`shadowing_retells?select=script_id,at,secs,words,wpm,fillers,hits,total,limit_secs&user_id=eq.${U.cur}&order=at.asc&limit=300`);
+    if(Array.isArray(rows)&&rows.length){ LS.set(retellKey(), rows.map(r=>({sid:r.script_id, at:new Date(r.at).getTime(), secs:+r.secs, words:r.words, wpm:r.wpm, fillers:r.fillers, hits:r.hits, total:r.total, limit:r.limit_secs}))); } }catch(e){}
+}
 
 /* ---------- Saved recordings (IndexedDB, this device only) ---------- */
 const IDB = {db:null,
@@ -1677,7 +1797,7 @@ async function repairUserScripts(){
 }
 (async function boot(){
   loadCloudAudio(); loadKana(); importFromHash(); repairUserScripts();
-  if(U.cur && curUser()){ renderHome(); show('view-library'); await loadUsers(); await loadAttempts(); await loadTime(); renderHome(); }
+  if(U.cur && curUser()){ renderHome(); show('view-library'); await loadUsers(); await loadAttempts(); await loadTime(); await loadRetells(); renderHome(); }
   else { show('view-users'); renderUsers(); await loadUsers(); renderUsers(); if(U.cur && curUser()) selectUser(U.cur); else if(U.list.length===1 && !U.cur){ /* single learner: no need to ask */ selectUser(U.list[0].id); } }
 })();
 </script>

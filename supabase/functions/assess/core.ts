@@ -559,3 +559,56 @@ export async function assessV2(inp: AssessInput, opt: AssessOptions) {
     meta: { ms: Date.now() - t0, asr: { model: asr.model, ms: asr.ms, usage: asr.usage }, judge: judgeMeta, model: asr.model + (judgeMeta?.model && judgeMeta.model !== asr.model ? " + " + judgeMeta.model : "") },
   };
 }
+
+/* ------------------------------------------------------------ retell mode
+   The learner says the passage from memory (no audio, no script). No judge, no score: just what came out.
+   Returns the transcript, which sense-group chunks were produced (fuzzy, in order, ≥ 60 % of the chunk's content
+   words), words per minute, and filler count. Used by the app's 言い直し mode. */
+const RETELL_PROMPT = `Transcribe this recording verbatim. The speaker is a Japanese learner of English speaking freely from memory (not reading).
+- Write exactly what is audible, word by word. Do not fix grammar, do not complete sentences, do not add words that were not spoken.
+- Keep repetitions, false starts and self-corrections. Write hesitations as "uh" or "um".
+- If a stretch is not recognizable as English words, write [?] in its place.
+- Write numbers as digits.
+- If there is no speech, return an empty transcript and speech=false.`;
+
+export function chunkHit(chunk: string, hyp: string[]): { hit: boolean; ratio: number } {
+  const need = hypTokens(chunk).toks.map((t) => t.t).filter((t) => t !== UNK);
+  const content = need.filter((t) => !FUNC.has(t));
+  const target = content.length >= 2 ? content : need;
+  if (!target.length) return { hit: false, ratio: 0 };
+  // greedy in-order matching inside a sliding window (chunk length × 2 + 4)
+  let best = 0;
+  const win = target.length * 2 + 4;
+  for (let start = 0; start < Math.max(1, hyp.length); start++) {
+    let k = 0;
+    for (let j = start; j < Math.min(hyp.length, start + win) && k < target.length; j++) {
+      if (sim(target[k], hyp[j]) >= 0.8) k++;
+    }
+    if (k > best) best = k;
+    if (best === target.length) break;
+  }
+  const ratio = best / target.length;
+  return { hit: ratio >= 0.6, ratio };
+}
+
+export interface RetellInput { audio: string; mimeType?: string; chunks: string[]; secs?: number }
+export async function retellV1(inp: RetellInput, opt: { key: string; asrModels: string[] }) {
+  const t0 = Date.now();
+  const audioPart = { inline_data: { mime_type: inp.mimeType || "audio/wav", data: inp.audio } };
+  const asr = await gemini(opt.key, opt.asrModels, [{ text: RETELL_PROMPT }, audioPart], ASR_SCHEMA, 0);
+  const transcript = String(asr.out.transcript ?? "").trim();
+  const hyp = hypTokens(transcript);
+  const hypPlain = hyp.toks.map((t) => t.t);
+  const spoken = hyp.words.filter((w) => w !== "[?]");
+  const fillers = spoken.filter((w) => FILLERS.has(w.toLowerCase().replace(/[^a-z-]/g, ""))).length;
+  const words = spoken.length - fillers;
+  const secs = Math.max(1, Number(inp.secs) || 0);
+  const wpm = inp.secs ? Math.round(words / (secs / 60)) : null;
+  const hits = inp.chunks.map((c) => chunkHit(c, hypPlain));
+  return {
+    version: 1, mode: "retell", transcript, speech: !!asr.out.speech && words > 0,
+    words, fillers, secs: inp.secs ?? null, wpm,
+    hits: hits.map((h) => h.hit), ratios: hits.map((h) => +h.ratio.toFixed(2)),
+    meta: { ms: Date.now() - t0, asr: { model: asr.model, ms: asr.ms, usage: asr.usage } },
+  };
+}

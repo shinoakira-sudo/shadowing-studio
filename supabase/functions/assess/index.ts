@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { assessV2 } from "./core.ts";
+import { assessV2, retellV1 } from "./core.ts";
 
 // Shadowing Studio — pronunciation assessment, evaluator v2 (pipeline and rationale in core.ts).
 // POST { audio: <base64 16 kHz WAV>, mimeType: "audio/wav", sentences: string[], speed?: number, accent?: "US" | "UK" | "AU", ipa?: string[] (per sentence, for the coaching text) }
@@ -22,6 +22,17 @@ Deno.serve(async (req: Request) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "invalid JSON body" }, 400); }
   const { audio, mimeType = "audio/wav", sentences, speed = 1, accent = "US", ipa } = body ?? {};
+  // 言い直し (retell) mode: transcription + chunk hits + WPM, no judge, no score
+  if (body?.mode === "retell") {
+    const chunks = Array.isArray(body.chunks) ? body.chunks.map((c: unknown) => String(c ?? "").slice(0, 200)).slice(0, 80) : [];
+    if (typeof audio !== "string" || !audio) return json({ error: "audio is required" }, 400);
+    if (audio.length > 12_000_000) return json({ error: "audio too large (max ~8MB)" }, 413);
+    const k = Deno.env.get("GEMINI_API_KEY")!;
+    const lite0 = "gemini-3.5-flash-lite", flash0 = "gemini-3.5-flash";
+    const asr0 = Deno.env.get("GEMINI_MODEL_ASR") || lite0;
+    try { return json(await retellV1({ audio, mimeType, chunks, secs: Number(body.secs) || undefined }, { key: k, asrModels: [asr0, asr0 === lite0 ? flash0 : lite0] })); }
+    catch (e) { return json({ error: "文字起こしに失敗しました", detail: String((e as Error)?.message ?? e).slice(0, 500) }, 502); }
+  }
   if (typeof audio !== "string" || !audio || !Array.isArray(sentences) || !sentences.length) return json({ error: "audio and sentences are required" }, 400);
   if (audio.length > 12_000_000) return json({ error: "audio too large (max ~8MB)" }, 413);
   if (sentences.length > 60 || sentences.some((s: unknown) => typeof s !== "string" || s.length > 600)) return json({ error: "script too long" }, 413);
