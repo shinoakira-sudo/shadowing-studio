@@ -30,7 +30,8 @@ Deno.serve(async (req: Request) => {
     const k = Deno.env.get("GEMINI_API_KEY")!;
     const lite0 = "gemini-3.5-flash-lite", flash0 = "gemini-3.5-flash";
     const asr0 = Deno.env.get("GEMINI_MODEL_ASR") || lite0;
-    try { return json(await retellV1({ audio, mimeType, chunks, secs: Number(body.secs) || undefined }, { key: k, asrModels: [asr0, asr0 === lite0 ? flash0 : lite0] })); }
+    const sents0 = Array.isArray(body.sentences) ? body.sentences.map((c: unknown) => String(c ?? "").slice(0, 600)).slice(0, 60) : undefined;
+    try { return json(await retellV1({ audio, mimeType, chunks, secs: Number(body.secs) || undefined, sentences: sents0, semantic: !!body.semantic }, { key: k, asrModels: [asr0, asr0 === lite0 ? flash0 : lite0], judgeModels: [asr0, asr0 === lite0 ? flash0 : lite0] })); }
     catch (e) { return json({ error: "文字起こしに失敗しました", detail: String((e as Error)?.message ?? e).slice(0, 500) }, 502); }
   }
   if (typeof audio !== "string" || !audio || !Array.isArray(sentences) || !sentences.length) return json({ error: "audio and sentences are required" }, 400);

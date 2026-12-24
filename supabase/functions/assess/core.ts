@@ -591,8 +591,43 @@ export function chunkHit(chunk: string, hyp: string[]): { hit: boolean; ratio: n
   return { hit: ratio >= 0.6, ratio };
 }
 
-export interface RetellInput { audio: string; mimeType?: string; chunks: string[]; secs?: number }
-export async function retellV1(inp: RetellInput, opt: { key: string; asrModels: string[] }) {
+/* Compressed (1-minute) retell: the learner may use different words, so chunks are the wrong yardstick. Each script sentence is a
+   point; Gemini judges from the transcript whether the point was conveyed (same meaning, any wording) and quotes how it was said. */
+const MEANING_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    points: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          i: { type: "INTEGER", description: "index of the script sentence (0-based)" },
+          said: { type: "BOOLEAN", description: "true if the transcript conveys this sentence's meaning, in any wording, even partially but recognisably" },
+          how: { type: "STRING", description: "the transcript words that conveyed it (verbatim, max 20 words); empty if not said" },
+          note: { type: "STRING", description: "Japanese, max 40 chars: only when said=false, what was missing (e.g. 「理由が抜けた」). Empty otherwise." },
+        },
+        required: ["i", "said", "how", "note"],
+      },
+    },
+    comment: { type: "STRING", description: "Japanese, 1 sentence, max 60 chars: what the compressed version did well or should keep next time. Encouraging, specific, no scores." },
+  },
+  required: ["points", "comment"],
+};
+function meaningPrompt(sentences: string[], transcript: string) {
+  return `A Japanese learner of English memorised the SCRIPT below and then retold it from memory in about one minute, in their own words.
+Judge, for each SCRIPT sentence, whether its meaning was conveyed in the TRANSCRIPT. Different wording, shorter phrasing and merged sentences are fine; only the meaning matters.
+Mark said=true when the main idea of the sentence is recognisably present. Mark said=false when the idea is absent or contradicted.
+Quote the transcript words that conveyed it in "how" (verbatim). Be strict about facts (numbers, names, who did what), lenient about wording.
+
+SCRIPT
+${sentences.map((t, i) => `${i}. ${t}`).join("\n")}
+
+TRANSCRIPT (verbatim, may contain hesitations)
+${transcript || "(nothing was said)"}`;
+}
+
+export interface RetellInput { audio: string; mimeType?: string; chunks: string[]; secs?: number; sentences?: string[]; semantic?: boolean }
+export async function retellV1(inp: RetellInput, opt: { key: string; asrModels: string[]; judgeModels?: string[] }) {
   const t0 = Date.now();
   const audioPart = { inline_data: { mime_type: inp.mimeType || "audio/wav", data: inp.audio } };
   const asr = await gemini(opt.key, opt.asrModels, [{ text: RETELL_PROMPT }, audioPart], ASR_SCHEMA, 0);
@@ -605,10 +640,22 @@ export async function retellV1(inp: RetellInput, opt: { key: string; asrModels: 
   const secs = Math.max(1, Number(inp.secs) || 0);
   const wpm = inp.secs ? Math.round(words / (secs / 60)) : null;
   const hits = inp.chunks.map((c) => chunkHit(c, hypPlain));
+  let meaning: any = null, meaningMeta: any = null;
+  if (inp.semantic && Array.isArray(inp.sentences) && inp.sentences.length && words > 0) {
+    try {
+      const j = await gemini(opt.key, opt.judgeModels ?? opt.asrModels, [{ text: meaningPrompt(inp.sentences, transcript) }], MEANING_SCHEMA, 0.1);
+      const n = inp.sentences.length; const pts = Array.isArray(j.out.points) ? j.out.points : [];
+      const said = new Array(n).fill(false), how = new Array(n).fill(""), note = new Array(n).fill("");
+      for (const p of pts) { const i = p.i | 0; if (i >= 0 && i < n) { said[i] = !!p.said; how[i] = String(p.how ?? "").slice(0, 200); note[i] = String(p.note ?? "").slice(0, 80); } }
+      meaning = { said, how, note, comment: String(j.out.comment ?? "").slice(0, 120) };
+      meaningMeta = { model: j.model, ms: j.ms, usage: j.usage };
+    } catch (e) { meaning = { error: String((e as Error).message ?? e).slice(0, 200) }; }
+  }
   return {
     version: 1, mode: "retell", transcript, speech: !!asr.out.speech && words > 0,
     words, fillers, secs: inp.secs ?? null, wpm,
     hits: hits.map((h) => h.hit), ratios: hits.map((h) => +h.ratio.toFixed(2)),
-    meta: { ms: Date.now() - t0, asr: { model: asr.model, ms: asr.ms, usage: asr.usage } },
+    meaning,
+    meta: { ms: Date.now() - t0, asr: { model: asr.model, ms: asr.ms, usage: asr.usage }, meaning: meaningMeta },
   };
 }

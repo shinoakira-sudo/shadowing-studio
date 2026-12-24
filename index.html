@@ -1296,7 +1296,7 @@ function openRetell(){
             :`<div class="note" style="margin:0;color:var(--warn)">まだ定着していません（${esc(g.label)}）。先にシャドーイングで定着させてから言い直すほうが効果的です。</div>`}
     ${last?`<div class="note" style="margin:0">前回：${last.hits}/${last.total} の言い回し・${last.wpm||'-'} WPM・${last.limit===60?'1分版':'2分版'}（${new Date(last.at).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})}）</div>`:''}
     <div class="row"><div class="seg" role="group" aria-label="制限時間"><button data-l="120" aria-pressed="${RT.limit===120}">2分（再現）</button><button data-l="60" aria-pressed="${RT.limit===60}">1分（圧縮）</button></div></div>
-    <div class="note" style="margin:0;text-align:center">開始すると、スクリプトは隠れます。終わったら「終了」。時間が来ると自動で止まります。</div>
+    <div class="note" style="margin:0;text-align:center">2分＝覚えた言い回しをそのまま再現（言い回しで判定）。1分＝同じ内容を自分の言葉で短く（意味が伝わったかで判定）。<br>開始すると、スクリプトは隠れます。終わったら「終了」。時間が来ると自動で止まります。</div>
     <div class="row"><button class="btn ghost" id="rtCancel">やめる</button><button class="btn" id="rtStart">● 開始</button></div>`;
   box.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ RT.limit=+b.dataset.l; box.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b)); });
   $('rtClose').onclick=$('rtCancel').onclick=closeRetell;
@@ -1340,29 +1340,35 @@ async function renderRetellResult(secs){
   try{
     const ab=await RT.blob.arrayBuffer(); const pcm16=await decodeToMono(ab,16000);
     const nl=normalizeLevel(pcm16.pcm); const pad=Math.round(0.5*pcm16.sr), padded=new Float32Array(pad+nl.pcm.length); padded.set(nl.pcm,pad);
-    const body=JSON.stringify({mode:'retell', audio:pcmToWavBase64(padded,pcm16.sr), mimeType:'audio/wav', secs:+secs.toFixed(1), chunks:units.map(u=>u.en)});
+    const compress=RT.limit===60;
+    const body=JSON.stringify({mode:'retell', audio:pcmToWavBase64(padded,pcm16.sr), mimeType:'audio/wav', secs:+secs.toFixed(1), chunks:units.map(u=>u.en), sentences:sc.s.map(p=>p[0]), semantic:compress});
     const call=()=>fetch(SB_URL+'/functions/v1/assess',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SB_ANON,'apikey':SB_ANON},body});
     let res=await call(); if(res.status===503||res.status===546){ await new Promise(r=>setTimeout(r,1500)); res=await call(); }
     g=await res.json().catch(()=>({error:'HTTP '+res.status})); if(!res.ok||g.error) throw new Error(g.error||res.status);
   }catch(e){ const w=box.querySelector('#rtWait'); if(w) w.innerHTML=`文字起こしに失敗しました（${esc(String(e&&e.message||e))}）。<br><button class="btn ghost" style="margin-top:8px" onclick="renderRetellResult(${secs})">もう一度</button>`; return; }
-  const hits=units.map((u,i)=>!!(g.hits&&g.hits[i])); const nHit=hits.filter(Boolean).length;
+  const compress=RT.limit===60 && g.meaning && Array.isArray(g.meaning.said);
+  const hits=compress ? g.meaning.said.map(Boolean) : units.map((u,i)=>!!(g.hits&&g.hits[i])); const nHit=hits.filter(Boolean).length;
+  const total=compress ? sc.s.length : units.length;
   const prev=retellLog().filter(r=>r.sid===sc.id && r.limit===RT.limit); const last=prev[prev.length-1];
   const diff=(last&&last.wpm&&g.wpm)?g.wpm-last.wpm:null;
-  const rec={sid:sc.id, at:Date.now(), secs:+secs.toFixed(1), words:g.words|0, wpm:g.wpm||null, fillers:g.fillers|0, hits:nHit, total:units.length, limit:RT.limit};
+  const rec={sid:sc.id, at:Date.now(), secs:+secs.toFixed(1), words:g.words|0, wpm:g.wpm||null, fillers:g.fillers|0, hits:nHit, total, limit:RT.limit};
   const log=retellLog(); log.push(rec); LS.set(retellKey(), log.slice(-300)); RT.last=rec;
   saveRetell(rec, g.transcript||'');
-  const missed=units.map((u,i)=>({u,i})).filter(x=>!hits[x.i]);
+  const pts=compress ? sc.s.map((p,i)=>({en:p[0], ja:p[1]||'', how:g.meaning.how[i]||'', note:g.meaning.note[i]||''})) : units;
+  const missed=pts.map((u,i)=>({u,i})).filter(x=>!hits[x.i]);
   box.innerHTML=`<div class="topbar" style="padding:0"><button class="back" id="rtClose" aria-label="閉じる">←</button><h1 style="font-size:18px">答え合わせ</h1></div>
-    <div class="eyebrow">${esc(sc.title)}・${RT.limit===60?'1分版':'2分版'}・${Math.round(secs)}秒</div>
+    <div class="eyebrow">${esc(sc.title)}・${RT.limit===60?'1分版（圧縮：意味で判定）':'2分版（再現：言い回しで判定）'}・${Math.round(secs)}秒</div>
     <div class="rtstats">
-      <div class="stat"><div class="eyebrow">言えた言い回し</div><div class="num">${nHit}<small>/${units.length}</small></div></div>
+      <div class="stat"><div class="eyebrow">${compress?'伝わった要点':'言えた言い回し'}</div><div class="num">${nHit}<small>/${total}</small></div></div>
       <div class="stat"><div class="eyebrow">速さ</div><div class="num">${g.wpm||'-'}<small>WPM</small></div>${diff!=null?`<div class="note" style="margin:2px 0 0">前回比 ${diff>=0?'+':''}${diff}</div>`:''}</div>
       <div class="stat"><div class="eyebrow">言い淀み</div><div class="num">${g.fillers|0}<small>回</small></div></div>
     </div>
     ${g.speech===false?'<div class="note" style="margin:0;color:var(--warn)">声が録音されていません。マイクの位置を確認してください。</div>':''}
-    ${missed.length?`<div class="eyebrow" style="margin-top:4px">出てこなかった言い回し（明日の復習ポイント）</div><div class="rthits">${missed.map(x=>`<div class="rthit miss"><span class="m">✗</span><div><div class="e">${esc(x.u.en)}</div>${x.u.ja?`<div class="j">${esc(x.u.ja)}</div>`:''}</div></div>`).join('')}</div>`
-                   :'<div class="note" style="margin:0;color:var(--good)">すべての言い回しが出てきました。次は1分版で圧縮してみましょう。</div>'}
-    <details><summary class="eyebrow" style="cursor:pointer">言えた言い回し（${nHit}）</summary><div class="rthits" style="margin-top:8px">${units.map((u,i)=>hits[i]?`<div class="rthit ok"><span class="m">✓</span><div><div class="e">${esc(u.en)}</div></div></div>`:'').join('')}</div></details>
+    ${compress&&g.meaning.comment?`<div class="note" style="margin:0">${esc(g.meaning.comment)}</div>`:''}
+    ${compress?`<div class="note" style="margin:0">1分版は言い回しではなく「同じ意味が伝わったか」で見ます。別の表現でも構いません。</div>`:''}
+    ${missed.length?`<div class="eyebrow" style="margin-top:4px">${compress?'伝わらなかった要点':'出てこなかった言い回し（明日の復習ポイント）'}</div><div class="rthits">${missed.map(x=>`<div class="rthit miss"><span class="m">✗</span><div><div class="e">${esc(x.u.en)}</div>${x.u.ja?`<div class="j">${esc(x.u.ja)}</div>`:''}${x.u.note?`<div class="j" style="color:var(--warn)">${esc(x.u.note)}</div>`:''}</div></div>`).join('')}</div>`
+                   :(compress?'<div class="note" style="margin:0;color:var(--good)">すべての要点が伝わりました。次は相手を変えて（上司に／反対する同僚に）言ってみましょう。</div>':'<div class="note" style="margin:0;color:var(--good)">すべての言い回しが出てきました。次は1分版で圧縮してみましょう。</div>')}
+    <details${compress?' open':''}><summary class="eyebrow" style="cursor:pointer">${compress?'伝わった要点とあなたの言い方':'言えた言い回し'}（${nHit}）</summary><div class="rthits" style="margin-top:8px">${pts.map((u,i)=>hits[i]?`<div class="rthit ok"><span class="m">✓</span><div><div class="e">${esc(u.en)}</div>${compress&&u.how?`<div class="j">あなたの言い方: “${esc(u.how)}”</div>`:''}</div></div>`:'').join('')}</div></details>
     <details><summary class="eyebrow" style="cursor:pointer">自分の発話（文字起こし）</summary><div class="transcript" style="margin-top:8px">${esc(g.transcript||'')}</div></details>
     <div class="row"><button class="btn ghost" id="rtAgain">もう一度${RT.limit===120?'（1分で圧縮）':''}</button><button class="btn" id="rtDone">閉じる</button></div>`;
   $('rtClose').onclick=$('rtDone').onclick=closeRetell;
